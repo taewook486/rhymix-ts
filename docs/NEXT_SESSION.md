@@ -1,32 +1,46 @@
 # 다음 세션 시작점 (paste-ready resume message)
 
 > 다른 컴퓨터에서 이어서 작업할 때 이 문서 내용을 그대로 붙여넣으세요.
-> 갱신: 2026-11-29 (레거시 parity 갭 분석 0~4단계 + 002 SPEC 감사 통과 + 보안·목업 결함 6건 수리 — HEAD `419af07` 다음 이 문서 커밋)
-> source_session_id: efd876a2-63c9-46be-8b05-799ffb429ff8
+> 갱신: 2026-11-29 저녁 (002 M1 커밋 `b1ca8a0`, M2 미커밋 WIP, 003 SPEC v0.3.0 감사 2회차 PASS 후 사용자 결정 1건 반영 대기)
+> source_session_id: 80111bc2-2470-4464-b362-e82185025047
 
 ## 붙여넣을 메시지
 
 ```text
 ✂──── 여기부터 복사 ────✂
 
-ultrathink. rhymix-ts — 레거시 parity 시리즈: SPEC-LEGACY-PARITY-002 run 진입(M1) + 003 SPEC 작성 재개.
-applied lessons: feedback-notify-on-user-decision.md, feedback-stale-git-index-lock.md, feedback-agent-test-claims-verify-by-rerun.md, feedback-verify-command-matched-what-you-meant.md
-source_session_id: efd876a2-63c9-46be-8b05-799ffb429ff8
+ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M2 마무리(재검증·커밋) + 003 SPEC 마지막 수정·plan-audit 3회차.
+applied lessons: feedback-use-peer-sessions-actively.md, feedback-agent-test-claims-verify-by-rerun.md, feedback-stale-git-index-lock.md, feedback-notify-on-user-decision.md
+source_session_id: 80111bc2-2470-4464-b362-e82185025047
 
 전제 검증:
-1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0 (다른 PC 라면 git merge --ff-only origin/main 먼저)
-2) git log -1 --format=%h → 이 문서 커밋(419af07 다음)
+1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0 (다른 PC 면 git merge --ff-only origin/main)
+2) git log origin/WT-002-m2-wip -1 --format=%h → M2 미커밋 트리 스냅샷(이 PC 는 작업 트리에 그대로 있음; 다른 PC 는 git checkout origin/WT-002-m2-wip -- <파일> 로 가져옴)
 3) docker start rhymix-ts-db rhymix-db rhymix-app → 세 컨테이너 기동
-4) ls .moai/state/collab/content-parity-001-runtime.md → moai2 의 CONTENT-PARITY-001 실측 결과(없으면 moai2 에 다시 지시)
+4) .moai/reports/legacy-parity-002-collab/ → M1 결과·M2 검토·M3~M8 사전 조사·민감 열 조사 6파일
 
-실행: /moai run SPEC-LEGACY-PARITY-002 — 구현 승인·main 마일스톤별 커밋은 사용자 결정 완료. M1(데이터 모델·마이그레이션)부터, 구현 moai2 · 재실행 판정과 커밋 moai.
+실행: 002 M2 — moai2 가 결함 A~D 수정 후 남은 검증을 끝내고, moai 가 범위 vitest·pnpm -r typecheck 를 직접 재실행해 판정 → M2 커밋·푸시 → M3(사전 조사 lgp-002-m3m4-prep.md 첨부)를 moai2 에.
 
-후속: 003 콘텐츠 SPEC 작성 재개(.moai/specs/SPEC-LEGACY-PARITY-003/ 는 중단된 부분 초안, 미커밋) → 005·006·007·008·009·010 순.
+후속: 003 — README '사용자 결정 3차'(저장만 되던 게시판 설정 연결 + 저장값 없으면 지금 동작 유지)를 manager-spec 이 REQ-CONT-002·D15 에 반영 → plan-audit 3회차(마지막) → plan-phase 커밋. 002 spec 의 REQ-MEMB-007 시간대 출처 문구도 manager-spec 이 정정(SiteSetting → Site.timeZone → Asia/Seoul).
 
 ✂──── 여기까지 복사 ────✂
 ```
 
-## 이번 세션 결과 (2026-11-28 ~ 29)
+## 이번 세션 결과 (2026-11-29 오후~저녁)
+
+3세션 협업(moai · moai2 · moai3). 세션 이름이 자동으로 바뀌어 이름 주소가 깨졌다 — 시작하면 각 창에서 `/rename moai`·`/rename moai2`·`/rename moai3`.
+
+| 항목 | 결과 |
+|---|---|
+| 002 M1 데이터 모델 | `b1ca8a0` 커밋·푸시. moai 재실행: 범위 vitest 11파일 170건, 워크스페이스 typecheck 16패키지 오류 0, dev DB 마이그레이션 확인. moai2 가 놓친 `packages/document` 픽스처 오류 2건은 moai 가 고쳐 같은 커밋에 |
+| 002 M2 회원 상세·수정 | **미커밋 WIP**(브랜치 `WT-002-m2-wip`). moai2 자체 기록: 브라우저 14항목 통과, 결함 수정 테스트 5파일 104건 통과 — moai 재검증 전. moai3 검토로 중요 결함 A(관리자 비밀번호 변경이 비밀번호 정책 미적용)·B(시간대 출처 이원화 — 읽기 순서 SiteSetting → Site.timeZone → Asia/Seoul 로 결정)·C(제한 회원 로그인 응답 시간차)·D(`admin.user.get` 이 User 전체 행 반환) 수정 지시 |
+| 002 M3~M8 사전 조사 | moai3 완료. 중요 사실: 로그인·기능 탭 저장이 M1 신규 키를 기본값으로 덮어씀(M6·M7 에서 해소), 게시판별 포인트 쓰기 경로 없음, `onVoteCast` 호출처 0 |
+| 003 콘텐츠 SPEC | v0.1.1 → 감사 1회차 FAIL 0.79 → v0.2.0 감사 2회차 PASS 0.89(결정 대기 전부 제외 조건) → 사용자 결정 반영 v0.3.0(미감사, 미커밋 → 이번 정리 커밋). 000 v0.3.0 개정(006 화면 9개 → 003). 남은 일: README 3차 결정 반영 후 3회차 감사 |
+| 사용자 결정 | README §사용자 결정 2026-11-29 1차·2차·3차, moai 기본값 결정 1차·2차 |
+
+감사 보고서(`.moai/reports/plan-audit/`)는 git 제외 — 이 PC 에만 있다.
+
+## 이전 세션 결과 (2026-11-28 ~ 29)
 
 3세션 협업(moai 총괄 · moai2 구현 · moai3 보조)으로 진행. 사용자 결정이 필요할 때는 AskUserQuestion 직전에 알림(PushNotification)을 보낸다(사용자 요청, 메모리 기록).
 

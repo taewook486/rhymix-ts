@@ -1,10 +1,10 @@
 ---
 id: SPEC-LEGACY-PARITY-000
 title: "레거시 parity 시리즈 — 공통 규약(기준선·근거·불변식·승계)"
-version: "0.2.0"
+version: "0.3.0"
 status: draft
 created: 2026-08-13
-updated: 2026-11-28
+updated: 2026-11-29
 author: MoAI
 priority: P1
 phase: "Phase 15 — 레거시 parity 시리즈"
@@ -25,6 +25,17 @@ related_specs: [SPEC-CONTENT-PARITY-001, SPEC-MEMBER-PARITY-001, SPEC-FRONT-PARI
 
 ## HISTORY
 
+- 2026-11-29 (v0.3.0): 영역 재배정 — page 6 · module 2 · tag 1 = 9 act 를 006 에서 003 으로 옮겼다(2026-11-29 사용자 결정,
+  `.moai/reports/legacy-parity-verdicts/README.md` § 사용자 결정 (2026-11-29)). REQ-LGP-001 에 따라 003 SPEC 보다 먼저 개정한다.
+  - 사유: 판정표 단계가 수집 그룹 '콘텐츠'를 따라 이 9개를 003 판정표(`lgp-003-content.md`)에 넣었고 006 판정표
+    (`lgp-006-advanced.md`)에는 넣지 않았다(중복 0). `SPEC-LEGACY-PARITY-003` 이 이 9개를 판정·구현하므로 배정을 그에 맞춘다.
+    소속 모듈 원칙(§2.3)의 예외로 표 아래에 적었다.
+  - 옮긴 act: `dispPageAdminContent`·`dispPageAdminInfo`·`dispPageAdminGrantInfo`·`dispPageAdminSkinInfo`·
+    `dispPageAdminMobileSkinInfo`·`dispPageAdminPageAdditionSetup`·`dispModuleAdminCategory`·`dispModuleAdminCopyModule`·
+    `dispTagAdminConfig`.
+  - 결과: 003 = 36 → 45, 006 = 46 → 37. 관리자 합계 133 은 그대로다. 요구사항 문장은 바꾸지 않았다.
+  - 미확인: 006 판정표의 관리자 행은 36행이고(`lgp-006-advanced.md` §1.1) 새 배정은 37 act 다. 1건 차이는 이 개정에서
+    대조하지 않았다 — 006 SPEC 작성 때 판정표와 §2.3 을 대조한다.
 - 2026-11-28 (v0.2.0): 점검 보고서(`.moai/reports/legacy-parity-gap-plan-2026-11-28.md`)의
   발견 F1~F7 을 반영해 개정했다.
   - **재크롤**: 레거시를 2.1.41(`RX_VERSION`)로 올린 뒤 관리자 지도를 다시 수집했다(`crawledAt`
@@ -136,16 +147,22 @@ DB 에 표본을 넣어야 한다. 이때는 시드 **전에** 덤프를 뜨고 
 |---|---|---|---|---|
 | SPEC-LEGACY-PARITY-001 | 사이트 제작/편집 | menu → 관리자 2 | `SPEC-MENU-001` Slice D 잔여분 흡수(superseded 전환 완료) | completed |
 | SPEC-LEGACY-PARITY-002 | 회원 | member 13 · point 3 → 관리자 16 | `SPEC-MEMBER-PARITY-001`(completed) 재검증 | 미작성 |
-| SPEC-LEGACY-PARITY-003 | 콘텐츠 | board 10 · comment 3 · document 6 · editor 2 · file 5 · poll 3 · spamfilter 5 · trash 2 → 관리자 36 | `SPEC-CONTENT-PARITY-001`(in-progress) 흡수 | 미작성 |
+| SPEC-LEGACY-PARITY-003 | 콘텐츠 | board 10 · comment 3 · document 6 · editor 2 · file 5 · poll 3 · spamfilter 5 · trash 2 · page 6 · module 2 · tag 1 → 관리자 45 (page·module·tag 9개는 아래 예외) | `SPEC-CONTENT-PARITY-001`(in-progress) 흡수 | draft |
 | SPEC-LEGACY-PARITY-004 | 즐겨찾기 UI | 즐겨찾기 추가·정렬·삭제 동작(`events.md` 핸들러 기준, 선언 화면 없음) | `SPEC-ADMIN-MENU-PARITY-001`(completed) 재검증 | 미작성 |
 | SPEC-LEGACY-PARITY-005 | 설정 | admin 16 — 일반 설정·관리자 화면 설정, 시스템 설정 7(`dispAdminConfigSecurity/Sitelock/SEO/Queue/Debug/Notification/Advanced`), 도메인(`dispAdminCopyDomain`, `dispAdminInsertDomain`) 등 | 없음(신규) | 미작성 |
-| SPEC-LEGACY-PARITY-006 | 고급 | layout 8 · page 10 · module 9 · addon 3 · widget 3 · autoinstall 2 · integration_search 2 · communication · counter · extravar · importer · krzip · message · rss · session · tag 각 1 → 관리자 46 | 없음(신규) | 미작성 |
+| SPEC-LEGACY-PARITY-006 | 고급 | layout 8 · page 4 · module 7 · addon 3 · widget 3 · autoinstall 2 · integration_search 2 · communication · counter · extravar · importer · krzip · message · rss · session 각 1 → 관리자 37 | 없음(신규) | 미작성 |
 | SPEC-LEGACY-PARITY-007 | 메일·알림 | advanced_mailer 9 · ncenterlite 8 → 관리자 17 | 없음(신설) | 미작성 |
 | SPEC-LEGACY-PARITY-008 | 방문자 — 회원 셀프서비스 | member 19(`dispMemberLogout` 포함) · ncenterlite 4 → 방문자 23 | 없음(신설) | 미작성 |
 | SPEC-LEGACY-PARITY-009 | 방문자 — 게시판·문서·댓글·커뮤니케이션 | board 21 · communication 7 · document 5 · editor 5 · comment 1 → 방문자 39 | `SPEC-FRONT-PARITY-001`(completed) 후속 | 미작성 |
 | SPEC-LEGACY-PARITY-010 | 비-UI 판정표 | DB 지원 범위, 데이터 이전(importer), 모바일 레이아웃, 다국어, 쉬운 설치, 우편번호(krzip) 6개 항목 + 방문자 install 모듈 4 | 없음(신설) | 미작성 |
 
-관리자 합계: 2 + 16 + 36 + 16 + 46 + 17 = 133. 방문자 합계: 23 + 39 + 4(010) + 15 = 81.
+**소속 모듈 원칙의 예외(v0.3.0)**: page 6(`dispPageAdminContent`·`dispPageAdminInfo`·`dispPageAdminGrantInfo`·
+`dispPageAdminSkinInfo`·`dispPageAdminMobileSkinInfo`·`dispPageAdminPageAdditionSetup`) · module 2(`dispModuleAdminCategory`·
+`dispModuleAdminCopyModule`) · tag 1(`dispTagAdminConfig`)은 소속 모듈로는 006 이지만 003 에 배정한다. 판정표 단계가 이 9개를
+003 판정표에서 판정했고, 콘텐츠 운영(게시판·페이지 설정, 모듈 분류·복사, 태그 구분자)과 한 묶음으로 구현되기 때문이다
+(2026-11-29 사용자 결정). 나머지 page 4 · module 7 은 006 에 남는다.
+
+관리자 합계: 2 + 16 + 45 + 16 + 37 + 17 = 133. 방문자 합계: 23 + 39 + 4(010) + 15 = 81.
 나머지 방문자 15개(widget 4 · module 5 · page 2 · layout 1 · message 1 · krzip 1 · menu 1)는 대부분
 관리자 권한(`root`/`all-managers`)으로 여는 보조 팝업이므로 같은 모듈의 관리자 화면을 판정하는
 006 이 함께 판정한다. `dispMenuMenu` 는 소속 모듈로는 001 이지만 001 이 이미 completed 이므로
