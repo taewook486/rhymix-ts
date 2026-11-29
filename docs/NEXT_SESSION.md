@@ -15,9 +15,9 @@ source_session_id: 80111bc2-2470-4464-b362-e82185025047
 
 전제 검증:
 1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0 (다른 PC 면 git merge --ff-only origin/main)
-2) git log origin/WT-002-m2-wip -1 --format=%h → M2 미커밋 트리 스냅샷(이 PC 는 작업 트리에 그대로 있음; 다른 PC 는 git checkout origin/WT-002-m2-wip -- <파일> 로 가져옴)
+2) git log origin/WT-002-m2-wip -1 --format=%h → bf8b8d9 (M2 미커밋 스냅샷 23파일; 이 PC 는 작업 트리에 그대로 있음; 다른 PC 는 git checkout origin/WT-002-m2-wip -- <파일> 로 가져옴)
 3) docker start rhymix-ts-db rhymix-db rhymix-app → 세 컨테이너 기동
-4) .moai/reports/legacy-parity-002-collab/ → M1 결과·M2 검토·M3~M8 사전 조사·민감 열 조사 6파일
+4) ls .moai/reports/legacy-parity-002-collab/ → 7파일(M1 결과, M2 결과·검토, M3~M8 사전 조사, 민감 열 조사)
 
 실행: 002 M2 — moai2 가 결함 A~D 수정 후 남은 검증을 끝내고, moai 가 범위 vitest·pnpm -r typecheck 를 직접 재실행해 판정 → M2 커밋·푸시 → M3(사전 조사 lgp-002-m3m4-prep.md 첨부)를 moai2 에.
 
