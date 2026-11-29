@@ -10,6 +10,19 @@ export async function getSitePointConfig(prisma: PrismaClient): Promise<PointSit
     clampToZero: row.clampToZero,
     allowNegativeBalance: row.allowNegativeBalance,
     defaultLevel: row.defaultLevel,
+    pointName: row.pointName,
+    maxLevel: row.maxLevel,
+    levelSteps: row.levelSteps,
+    levelIconSet: row.levelIconSet,
+    actionAmounts: row.actionAmounts ?? {},
+    actionDayLimits: row.actionDayLimits ?? {},
+    readExceptNotice: row.readExceptNotice,
+    readAuthorExceptNotice: row.readAuthorExceptNotice,
+    revertDocumentOnDelete: row.revertDocumentOnDelete,
+    revertCommentOnDelete: row.revertCommentOnDelete,
+    revertUploadOnDelete: row.revertUploadOnDelete,
+    disableDownload: row.disableDownload,
+    disableReadDocument: row.disableReadDocument,
   });
 }
 

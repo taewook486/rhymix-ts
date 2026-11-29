@@ -6,6 +6,18 @@ export {
   PointInsufficientError,
   PointDuplicateSourceError,
 } from './errors';
-export { PointSiteConfigSchema } from './schemas';
-export type { PointSiteConfig, PointAddInput, PointHistoryQuery } from './schemas';
+export {
+  PointSiteConfigSchema,
+  PointActionAmountsSchema,
+  PointDayLimitsSchema,
+  POINT_ACTION_KEYS,
+  POINT_DAY_LIMIT_KEYS,
+} from './schemas';
+export type {
+  PointSiteConfig,
+  PointAddInput,
+  PointHistoryQuery,
+  PointActionKey,
+  PointDayLimitKey,
+} from './schemas';
 export { getSitePointConfig, setSitePointConfig } from './config';

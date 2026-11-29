@@ -348,6 +348,11 @@ model User {
   // jwt callback compares token.iat against this single column for fast-path enforcement
   // (avoids JOIN/subquery on every request).
   sessionsRevokedAt DateTime?  @db.Timestamptz
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-007 (design.md D3): 관리자 화면 전용. 종료일은 날짜(시각 없음), 사이트 시간대 오늘 <= 종료일 동안 로그인 제한.
+  restrictedUntil   DateTime?  @db.Date
+  restrictionReason String?
+  denyReason        String?
+  adminMemo         String?
 
   groups            MemberGroupMember[]
   autoLogins        AutoLogin[]
@@ -683,6 +688,25 @@ model SitePointConfig {
   clampToZero          Boolean @default(true)
   allowNegativeBalance Boolean @default(false)
   defaultLevel         Int     @default(1)
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-011: 포인트 이름·레벨 체계
+  pointName            String  @default("포인트")
+  maxLevel             Int     @default(30)
+  // 레벨 n 의 기준점 = levelSteps[n-1]. 비어 있으면 모든 잔액이 레벨 1 (design.md D7)
+  levelSteps           Int[]   @default([])
+  levelIconSet         String  @default("default")
+  // REQ-MEMB-012: 행위 키 → 사이트 기본 금액(16종) / 행위 키 → 일수 제한(11종). 기본 {} = 모두 0 (design.md D1)
+  actionAmounts        Json    @default("{}")
+  actionDayLimits      Json    @default("{}")
+  // REQ-MEMB-012: 읽기 포인트 공지 제외 (행위자 / 작성자)
+  readExceptNotice       Boolean @default(false)
+  readAuthorExceptNotice Boolean @default(false)
+  // REQ-MEMB-014: 삭제 시 회수 (문서 / 댓글 / 첨부 업로드)
+  revertDocumentOnDelete Boolean @default(false)
+  revertCommentOnDelete  Boolean @default(false)
+  revertUploadOnDelete   Boolean @default(false)
+  // REQ-MEMB-015: 포인트 부족 시 다운로드·읽기 제한
+  disableDownload        Boolean @default(false)
+  disableReadDocument    Boolean @default(false)
 
   @@map("site_point_config")
 }
@@ -786,12 +810,15 @@ model Board {
   categories     DocumentCategory[]
   extraKeys      DocumentExtraKey[]
   // SPEC-POINT-001 REQ-POINT-002: 게시판별 포인트 정책
-  pointPerDocument     Int            @default(0)
-  pointPerComment      Int            @default(0)
-  pointPerVoteUp       Int            @default(0)
-  pointPerVoteDown     Int            @default(0)
-  pointPerDownload     Int            @default(0)
-  pointPerFileUpload   Int            @default(0)
+  pointPerDocument     Int?
+  pointPerComment      Int?
+  pointPerVoteUp       Int?
+  pointPerVoteDown     Int?
+  pointPerDownload     Int?
+  pointPerFileUpload   Int?
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-013: NULL = 사이트 기본값 사용, 0 = 명시적 0점 (design.md D2).
+  // 위 6개 열에 없는 행위 키(voted·blamed·*_comment·read_document 등)는 이 JSON 에 둔다. 키 없음 = 사이트 기본값.
+  pointOverrides       Json           @default("{}")
 
   @@index([moduleSrl])
   @@map("boards")

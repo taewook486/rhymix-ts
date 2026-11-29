@@ -144,6 +144,13 @@ describe('admin.settings tRPC router (Slice 2C)', () => {
       allowSignature: true,
       exposeInMemberSearch: true,
       allowMessages: true,
+      scrappedDocuments: true,
+      savedDocuments: true,
+      myDocuments: true,
+      myComments: true,
+      activeLogins: true,
+      authLog: true,
+      nicknameLog: true,
     });
   });
 
@@ -167,10 +174,17 @@ describe('admin.settings tRPC router (Slice 2C)', () => {
       allowSignature: false,
       exposeInMemberSearch: false,
       allowMessages: false,
+      scrappedDocuments: true,
+      savedDocuments: true,
+      myDocuments: true,
+      myComments: true,
+      activeLogins: true,
+      authLog: true,
+      nicknameLog: true,
     });
   });
 
-  it('SETTINGS-FEATURE-003: updateFeature → persists all 4 keys via siteSetting.upsert inside transaction', async () => {
+  it('SETTINGS-FEATURE-003: updateFeature → persists all 11 keys via siteSetting.upsert inside transaction', async () => {
     mockSiteSettingFindUnique.mockResolvedValue(null);
     mockSiteSettingUpsert.mockResolvedValue({});
 
@@ -185,9 +199,16 @@ describe('admin.settings tRPC router (Slice 2C)', () => {
       allowSignature: false,
       exposeInMemberSearch: false,
       allowMessages: false,
+      scrappedDocuments: false,
+      savedDocuments: false,
+      myDocuments: false,
+      myComments: false,
+      activeLogins: false,
+      authLog: false,
+      nicknameLog: false,
     });
 
-    expect(mockSiteSettingUpsert).toHaveBeenCalledTimes(4);
+    expect(mockSiteSettingUpsert).toHaveBeenCalledTimes(11);
     expect(mockSiteSettingUpsert).toHaveBeenNthCalledWith(1, {
       where: {
         siteId_key: { siteId: 1, key: 'member.feature.allowProfileImage' },
@@ -232,6 +253,67 @@ describe('admin.settings tRPC router (Slice 2C)', () => {
 
     // Each of the 4 keys creates 1 AdminLog entry
     expect(mockAdminLogCreate.mock.calls.length).toBeGreaterThanOrEqual(4);
+  });
+
+  // SPEC-LEGACY-PARITY-002 AC-MEMB-010: 회원 기능 토글 7종 저장·재조회
+  it('LGP-002-AC-MEMB-010: 7개 토글을 모두 끄고 저장한 뒤 다시 조회하면 7개 키가 모두 false', async () => {
+    const store = new Map<string, unknown>();
+    mockSiteSettingUpsert.mockImplementation(async (arg: { create: { key: string; value: unknown } }) => {
+      store.set(arg.create.key, arg.create.value);
+      return {};
+    });
+    mockSiteSettingFindUnique.mockImplementation(async (arg: { where: { siteId_key: { key: string } } }) => {
+      const k = arg.where.siteId_key.key;
+      return store.has(k) ? { value: store.get(k) } : null;
+    });
+
+    const { adminSettingsRouter } = await import('./settings');
+    const { createCallerFactory } = await import('../../trpc');
+    const createCaller = createCallerFactory(adminSettingsRouter);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const caller = createCaller(adminCtx as any);
+
+    const off = {
+      allowProfileImage: true, allowSignature: true, exposeInMemberSearch: true, allowMessages: true,
+      scrappedDocuments: false, savedDocuments: false, myDocuments: false, myComments: false,
+      activeLogins: false, authLog: false, nicknameLog: false,
+    };
+    await caller.updateFeature(off);
+    const result = await caller.getFeature();
+
+    for (const k of ['scrappedDocuments', 'savedDocuments', 'myDocuments', 'myComments', 'activeLogins', 'authLog', 'nicknameLog'] as const) {
+      expect(result[k]).toBe(false);
+    }
+    expect(result).toEqual(off);
+  });
+
+  // REQ-MEMB-017·018: 로그인 설정 신규 키 저장·재조회·기본값
+  it('LGP-002-LOGIN: 실패 집계 시간창·다른 세션 무효화 — 기본값 10 / false, 저장 후 그대로 조회', async () => {
+    const store = new Map<string, unknown>();
+    mockSiteSettingUpsert.mockImplementation(async (arg: { create: { key: string; value: unknown } }) => {
+      store.set(arg.create.key, arg.create.value);
+      return {};
+    });
+    mockSiteSettingFindUnique.mockImplementation(async (arg: { where: { siteId_key: { key: string } } }) => {
+      const k = arg.where.siteId_key.key;
+      return store.has(k) ? { value: store.get(k) } : null;
+    });
+
+    const { adminSettingsRouter } = await import('./settings');
+    const { createCallerFactory } = await import('../../trpc');
+    const createCaller = createCallerFactory(adminSettingsRouter);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const caller = createCaller(adminCtx as any);
+
+    const before = await caller.getLogin();
+    expect(before.failedAttemptWindowMinutes).toBe(10);
+    expect(before.invalidateOtherSessions).toBe(false);
+
+    await caller.updateLogin({ ...before, maxFailedAttempts: 3, failedAttemptWindowMinutes: 5, invalidateOtherSessions: true });
+    const after = await caller.getLogin();
+    expect(after).toMatchObject({ maxFailedAttempts: 3, failedAttemptWindowMinutes: 5, invalidateOtherSessions: true });
+
+    await expect(caller.updateLogin({ ...after, failedAttemptWindowMinutes: 0 })).rejects.toThrow();
   });
 
   // ==========================================================================

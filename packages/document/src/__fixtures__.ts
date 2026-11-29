@@ -51,6 +51,10 @@ const userDefaults: User = {
   twoFactorConfirmedAt: null,
   twoFactorBackupCodes: [],
   allowMessages: true,
+  restrictedUntil: null,
+  restrictionReason: null,
+  denyReason: null,
+  adminMemo: null,
 };
 
 const boardDefaults: Board = {
@@ -89,6 +93,7 @@ const boardDefaults: Board = {
   pointPerVoteDown: 0,
   pointPerDownload: 0,
   pointPerFileUpload: 0,
+  pointOverrides: {},
 };
 
 const documentDefaults: Document = {

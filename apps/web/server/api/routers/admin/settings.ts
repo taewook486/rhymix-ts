@@ -88,6 +88,10 @@ const LoginSettingsSchema = z.object({
   autoLoginDuration: z.number().int().positive().default(30), // days
   maxFailedAttempts: z.number().int().positive().default(5),
   redirectAfterLogin: z.enum(['homepage', 'last_page', 'dashboard']).default('last_page'),
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-017: 실패 집계 시간창(분). 기본 10 은 login() 기본값과 같다. 상한 없음(design.md D4).
+  failedAttemptWindowMinutes: z.number().int().positive().default(10),
+  // REQ-MEMB-018: 로그인 성공 시 다른 세션 무효화
+  invalidateOtherSessions: z.boolean().default(false),
 });
 
 const AgreementSettingsSchema = z.object({
@@ -105,6 +109,15 @@ const FeatureSettingsSchema = z.object({
   exposeInMemberSearch: z.boolean().default(true),
   // SPEC-MESSAGE-001 REQ-MSG-005: 쪽지 시스템 활성화/비활성화
   allowMessages: z.boolean().default(true),
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-010: 방문자 회원 메뉴 7종 토글(기본 켜짐).
+  // 토글에 따른 메뉴 숨김·직접 접근 거부는 SPEC-LEGACY-PARITY-008 이 이 키를 읽어 구현한다.
+  scrappedDocuments: z.boolean().default(true),
+  savedDocuments: z.boolean().default(true),
+  myDocuments: z.boolean().default(true),
+  myComments: z.boolean().default(true),
+  activeLogins: z.boolean().default(true),
+  authLog: z.boolean().default(true),
+  nicknameLog: z.boolean().default(true),
 });
 
 // REQ-ADMIN2-054/055: 가입 양식 커스터마이징
@@ -465,6 +478,16 @@ export const adminSettingsRouter = router({
           'member.login.redirectAfterLogin',
           'last_page',
         ),
+        failedAttemptWindowMinutes: await getSiteSetting(
+          ctx,
+          'member.login.failedAttemptWindowMinutes',
+          10,
+        ),
+        invalidateOtherSessions: await getSiteSetting(
+          ctx,
+          'member.login.invalidateOtherSessions',
+          false,
+        ),
       };
 
       return LoginSettingsSchema.parse(settings);
@@ -505,6 +528,18 @@ export const adminSettingsRouter = router({
           txCtx,
           'member.login.redirectAfterLogin',
           input.redirectAfterLogin,
+          actorId,
+        );
+        await setSiteSetting(
+          txCtx,
+          'member.login.failedAttemptWindowMinutes',
+          input.failedAttemptWindowMinutes,
+          actorId,
+        );
+        await setSiteSetting(
+          txCtx,
+          'member.login.invalidateOtherSessions',
+          input.invalidateOtherSessions,
           actorId,
         );
       });
@@ -639,6 +674,13 @@ export const adminSettingsRouter = router({
           'member.feature.allowMessages',
           true,
         ),
+        scrappedDocuments: await getSiteSetting(ctx, 'member.feature.scrappedDocuments', true),
+        savedDocuments: await getSiteSetting(ctx, 'member.feature.savedDocuments', true),
+        myDocuments: await getSiteSetting(ctx, 'member.feature.myDocuments', true),
+        myComments: await getSiteSetting(ctx, 'member.feature.myComments', true),
+        activeLogins: await getSiteSetting(ctx, 'member.feature.activeLogins', true),
+        authLog: await getSiteSetting(ctx, 'member.feature.authLog', true),
+        nicknameLog: await getSiteSetting(ctx, 'member.feature.nicknameLog', true),
       };
 
       return FeatureSettingsSchema.parse(settings);
@@ -681,6 +723,17 @@ export const adminSettingsRouter = router({
           input.allowMessages,
           actorId,
         );
+        for (const key of [
+          'scrappedDocuments',
+          'savedDocuments',
+          'myDocuments',
+          'myComments',
+          'activeLogins',
+          'authLog',
+          'nicknameLog',
+        ] as const) {
+          await setSiteSetting(txCtx, `member.feature.${key}`, input[key], actorId);
+        }
       });
 
       return { success: true };
