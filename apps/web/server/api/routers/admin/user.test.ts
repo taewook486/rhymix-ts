@@ -395,6 +395,40 @@ describe('admin.user tRPC router (Slice E-5)', () => {
   // 닉네임 변경 (REQ-ADMIN2-056, REQ-ADMIN2-057)
   // ==========================================================================
 
+  // SPEC-LEGACY-PARITY-002 M2 (moai3 검토 D): admin.user.get 이 User 전체 행(비밀값 포함)을 돌려주던 결함
+  it('GET-SELECT: get → 필요한 열만 select 하고 비밀값(passwordHash·2FA)은 select 에 없다', async () => {
+    mockUserFindUnique.mockResolvedValue({ id: 2, userId: 'member1' });
+    const { adminUserRouter } = await import('./user');
+    const { createCallerFactory } = await import('../../trpc');
+    const createCaller = createCallerFactory(adminUserRouter);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const caller = createCaller(adminCtx as any);
+
+    await caller.get({ userId: 2 });
+
+    const arg = mockUserFindUnique.mock.calls.find(
+      (c) => (c[0] as { where?: { id?: number } })?.where?.id === 2,
+    )![0] as { select?: Record<string, unknown> };
+    expect(arg.select).toBeDefined();
+    for (const secret of [
+      'passwordHash',
+      'passwordVersion',
+      'passwordAlgo',
+      'twoFactorSecret',
+      'twoFactorBackupCodes',
+      'twoFactorEnabled',
+      'twoFactorConfirmedAt',
+      'sessionsRevokedAt',
+      'extraVars',
+      'adminMemo',
+      'restrictionReason',
+      'denyReason',
+    ]) {
+      expect(arg.select, `${secret} 는 select 에 없어야 한다`).not.toHaveProperty(secret);
+    }
+    expect(arg.select).toMatchObject({ id: true, userId: true, emailAddress: true, nickName: true, status: true, isAdmin: true });
+  });
+
   it('NICKNAME-001: updateNickname → updates nickName and appends NicknameChangeLog row in a transaction', async () => {
     mockUserFindUnique.mockResolvedValue({ id: 2, nickName: '이전닉네임' });
     mockUserUpdate.mockResolvedValue({ id: 2, nickName: '새닉네임' });

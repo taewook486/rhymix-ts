@@ -34,6 +34,7 @@
 import type { PrismaClient } from '@rhymix-ts/db';
 
 import { resolveAdminPrivilege } from './rbac';
+import { withTransaction } from './tx';
 import { revokeAllSessions } from './session-revocation';
 
 // ---------------------------------------------------------------------------
@@ -167,7 +168,7 @@ export async function changeUserStatus(
   //    REQ-AUTH-020 atomicity: 모든 부수효과가 한 트랜잭션에서 commit 되어야 한다.
   const forceLogout = FORCE_LOGOUT_STATUSES.has(newStatus);
 
-  await prisma.$transaction(async (tx) => {
+  await withTransaction(prisma, async (tx) => {
     await (tx as PrismaClient).user.update({
       where: { id: targetUserId },
       data: { status: newStatus } as never,

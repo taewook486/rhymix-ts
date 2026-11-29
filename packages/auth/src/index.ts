@@ -50,10 +50,10 @@ export { validateNickname } from './signup';
 export type { NicknamePolicy } from './signup';
 // SPEC-MEMBER-ADMIN-001 REQ-MADM-025/026: shared password-policy + timeCost clamp
 // (signup + password-reset paths).
-export { validatePasswordPolicy, clampArgon2TimeCost } from './signup';
+export { validatePasswordPolicy, clampArgon2TimeCost, COMMON_PASSWORDS } from './signup';
 
 // SPEC-AUTH-001 Slice C — login pipeline (REQ-AUTH-013/014/015/051/052).
-export { login } from './login';
+export { login, isUsageRestricted } from './login';
 export type {
   LoginInput,
   LoginConfig,
