@@ -1,11 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/anthropics/claude-code/main/.mcp.schema.json",
-  "mcpServers": {
-    "moai": {
-      "command": "moai",
-      "args": ["mcp-server"]
-    }
-  },
+  "mcpServers": {},
   "staggeredStartup": {
     "enabled": true,
     "delayMs": 500,

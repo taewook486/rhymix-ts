@@ -21,5 +21,3 @@
 .claude/settings.local.json
 
 # Environment files
-.env
-.env.*
