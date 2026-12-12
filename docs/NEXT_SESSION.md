@@ -1,32 +1,70 @@
 # 다음 세션 시작점 (paste-ready resume message)
 
 > 다른 컴퓨터에서 이어서 작업할 때 이 문서 내용을 그대로 붙여넣으세요.
-> 갱신: 2026-11-29 저녁 (002 M1 커밋 `b1ca8a0`, M2 미커밋 WIP, 003 SPEC v0.3.0 감사 2회차 PASS 후 사용자 결정 1건 반영 대기)
-> source_session_id: 80111bc2-2470-4464-b362-e82185025047
+> 갱신: 2026-12-12 저녁 (002 M2·M3·M3후속 커밋, M4 미완료 WIP 브랜치 `WT-002-m4-wip` d827b63)
+> source_session_id: 0c4189b8-c2c8-4235-83ad-34792a6403a4
 
 ## 붙여넣을 메시지
 
 ```text
 ✂──── 여기부터 복사 ────✂
 
-ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M2 마무리(재검증·커밋) + 003 SPEC 마지막 수정·plan-audit 3회차.
-applied lessons: feedback-use-peer-sessions-actively.md, feedback-agent-test-claims-verify-by-rerun.md, feedback-stale-git-index-lock.md, feedback-notify-on-user-decision.md
-source_session_id: 80111bc2-2470-4464-b362-e82185025047
+ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M4(포인트 엔진) 마무리 → M5~M8.
+applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-stale-git-index-lock.md, feedback-destructive-ui-check-on-seed-only.md, feedback-use-peer-sessions-actively.md
+source_session_id: 0c4189b8-c2c8-4235-83ad-34792a6403a4
 
 전제 검증:
-1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0 (다른 PC 면 git merge --ff-only origin/main)
-2) git log origin/WT-002-m2-wip -1 --format=%h → bf8b8d9 (M2 미커밋 스냅샷 23파일; 이 PC 는 작업 트리에 그대로 있음; 다른 PC 는 git checkout origin/WT-002-m2-wip -- <파일> 로 가져옴)
-3) docker start rhymix-ts-db rhymix-db rhymix-app → 세 컨테이너 기동
-4) ls .moai/reports/legacy-parity-002-collab/ → 7파일(M1 결과, M2 결과·검토, M3~M8 사전 조사, 민감 열 조사)
+1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0 (main = 0c6475e 이후 문서 커밋)
+2) git log origin/WT-002-m4-wip -1 --format=%h → d827b63 (M4 미커밋 44파일. 이 PC 는 작업 트리에 그대로, 다른 PC 는 git checkout origin/WT-002-m4-wip -- . 후 git reset)
+3) docker start rhymix-ts-db rhymix-db rhymix-app → 5444 접속 가능
+4) cat .moai/reports/legacy-parity-002-collab/lgp-002-m4.md → "다음에 이어서 할 첫 단계" 4개
 
-실행: 002 M2 — moai2 가 결함 A~D 수정 후 남은 검증을 끝내고, moai 가 범위 vitest·pnpm -r typecheck 를 직접 재실행해 판정 → M2 커밋·푸시 → M3(사전 조사 lgp-002-m3m4-prep.md 첨부)를 moai2 에.
+실행: moai2 가 lgp-002-m4.md 의 첫 단계 1~4(board 테스트 시간 상향 → 관리자 화면 테스트·typecheck → 마이그레이션 적용·행 수 비교 → 브라우저) → moai 가 재실행 판정 후 M4 커밋·푸시. moai3 는 커밋 후 검토.
 
-후속: 003 — README '사용자 결정 3차'(저장만 되던 게시판 설정 연결 + 저장값 없으면 지금 동작 유지)를 manager-spec 이 REQ-CONT-002·D15 에 반영 → plan-audit 3회차(마지막) → plan-phase 커밋. 002 spec 의 REQ-MEMB-007 시간대 출처 문구도 manager-spec 이 정정(SiteSetting → Site.timeZone → Asia/Seoul).
+후속: M5 시작 시 lgp-002-m5-prep2.md §6 의 결정 2건(MANUAL_REVOKE 여부, 내역 화면 짝 표시)을 사용자에게 확인. M6 은 M4 와 login.ts 가 겹치므로 M4 커밋 뒤.
 
 ✂──── 여기까지 복사 ────✂
 ```
 
-## 이번 세션 결과 (2026-11-29 오후~저녁)
+## 이번 세션 결과 (2026-12-12)
+
+3세션 협업(moai · moai2 · moai3). 시작하면 각 창에서 `/rename moai`·`/rename moai2`·`/rename moai3`.
+
+| 커밋 | 내용 | moai 재실행 판정 |
+|---|---|---|
+| `117db70` | 002 M2 관리자 회원 상세·수정 화면 (결함 A~D 수정 포함) | vitest 18파일 175건, typecheck 16패키지 0 |
+| `53c1a3f` | 002 M3 인증 로그 화면·기록 기간 삭제 | vitest 7파일 93건, typecheck 0 |
+| `0c6475e` | M3 후속 — 삭제 일수 상한, 회원 검색 500명 상한 안내, 삭제 결과 표시 | vitest 7파일 103건, typecheck 0, eslint 0 |
+| WIP `d827b63` | **M4 포인트 엔진 미완료** (브랜치 `WT-002-m4-wip`, main 병합 금지) | 판정 전 — 상태는 `lgp-002-m4.md` |
+
+### 사용자 결정 (2026-12-12)
+
+- M4: 포인트 원장 `Point` 의 `@@unique([sourceType, sourceId])` → `@@unique([sourceType, sourceId, memberId])`, 회수는 `*_REVOKE` 출처 종류로 새 행(지급 행 유지). 기록: `lgp-002-m4-decision.md`. design.md 반영은 sync 단계 manager-spec 몫
+
+### M4 현황 (moai2 중간 기록 요약)
+
+- AC-011~015 코드는 모두 작성, 완료 판정 가능한 AC 는 없음
+- 마이그레이션 `20261212000000_spec_legacy_parity_002_m4_point_sources` **dev DB 미적용**, `prisma generate` 미실행. 미적용 DB 에서 새 출처 종류로 지급하면 DB 오류
+- board `view-page.test.tsx` 1건 시간 초과, 관리자 화면 테스트 2파일 미실행, typecheck 는 마지막 편집 전 결과, 브라우저 미확인
+- 승인한 담당 밖 변경: `packages/file`·`packages/board` 에 `@rhymix-ts/point` 의존(순환 없음 확인), 관리자 일괄 삭제 회수, 포인트 이름 표시 화면 2곳
+- 회수 시점: 휴지통 이동 시. 알려진 한계 7건은 `lgp-002-m4.md` §알려진 한계
+
+### 사전 준비·검토 (moai3, 전부 `.moai/reports/legacy-parity-002-collab/`)
+
+- `lgp-002-m3-review.md`: AC-008·009 충족, F1~F3 → `0c6475e` 에서 수리. Prisma `OR: []` = 전체 일치 결함은 전 코드에서 M3 한 곳뿐(수리됨)
+- `lgp-002-m4-prep2.md`·`lgp-002-m5-prep2.md`(§6 M4 결정 영향)·`lgp-002-m6m7-prep2.md`·`lgp-002-m8-prep2.md`
+- M6·M7: 로그인·기능 탭 저장이 M1 신규 키를 zod 기본값으로 덮어쓰는 결함이 아직 재현됨(`settings.ts:86-121`). 재현 테스트 R1~R4 제안
+- M8: 회원 관리 서버 액션 전부 관리자 가드 경유(가드 없는 직접 쓰기 0건). 관리자 API 라우트 2개는 AdminLog 없음
+- SPEC 문서 정정 후보(sync 단계 manager-spec): AC-017 시나리오 2 가 5분/10분을 구분 못 함, AC-017 grep 이 auth-log.ts:47 을 잡음
+
+### 이번 세션 메모
+
+- dev DB `login_attempts` 의 30일 넘은 기록 약 47건이 M3 브라우저 검증 중 삭제됨(되돌리지 않음). 삭제 동작은 시드 데이터로만
+- `.git/index.lock`: statusline 의 `git status` 가 죽으며 남긴 lock 은 사라지지 않는다 — "사라질 때까지 대기" 루프 금지, 같은 Bash 호출 안에서 rm → commit
+- Docker Desktop 기동 직후 WSL 에서 `docker` 가 "WSL integration" 오류를 낼 수 있음 — 다시 실행하면 됨
+- 003 SPEC(사용자 결정 3차 반영 + 감사 3회차)은 이번 세션에서 손대지 않음 — 아래 11-29 기록 그대로 남아 있음
+
+## 이전 세션 결과 (2026-11-29 오후~저녁)
 
 3세션 협업(moai · moai2 · moai3). 세션 이름이 자동으로 바뀌어 이름 주소가 깨졌다 — 시작하면 각 창에서 `/rename moai`·`/rename moai2`·`/rename moai3`.
 
