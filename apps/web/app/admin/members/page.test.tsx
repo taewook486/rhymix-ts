@@ -108,4 +108,14 @@ describe('AdminMembersPage (Slice E-5)', () => {
 
     expect(container.querySelector('[data-testid="member-avatar"]')).toBeNull();
   });
+
+  it('LGP-002 AC-MEMB-001: 회원 행의 아이디가 /admin/members/<id> 상세 화면으로 가는 링크다', async () => {
+    const { default: AdminMembersPage } = await import('./page');
+    const result = await AdminMembersPage({ searchParams: Promise.resolve({}) });
+
+    const { getByText } = render(result as React.ReactElement);
+
+    const link = getByText('testuser').closest('a');
+    expect(link?.getAttribute('href')).toBe('/admin/members/1');
+  });
 });

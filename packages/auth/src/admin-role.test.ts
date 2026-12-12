@@ -183,3 +183,45 @@ describe('toggleAdminRole', () => {
     expect(result).toEqual({ ok: false, code: 'INSUFFICIENT_PRIVILEGES' });
   });
 });
+
+// ---------------------------------------------------------------------------
+// SPEC-LEGACY-PARITY-002 M2 — 외부 트랜잭션 클라이언트 수용 (REQ-MEMB-003·006)
+// ---------------------------------------------------------------------------
+
+describe('toggleAdminRole — 외부 트랜잭션 클라이언트', () => {
+  function asTxClient(prisma: PrismaClient): PrismaClient {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const copy: any = { ...(prisma as any) };
+    delete copy.$transaction;
+    return copy as PrismaClient;
+  }
+
+  it('TXC-1) tx 클라이언트를 받아도 승격이 적용되고 중첩 $transaction 을 열지 않는다', async () => {
+    const { prisma, state } = buildFakePrisma({ users: [makeAdmin(1), makeNonAdmin(2)] });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const nested = vi.spyOn(prisma as any, '$transaction');
+
+    const result = await toggleAdminRole(
+      { targetUserId: 2, setAdmin: true, actorId: 1 },
+      { prisma: asTxClient(prisma) },
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(nested).not.toHaveBeenCalled();
+    expect(state.users[1]!.isAdmin).toBe(true);
+    expect(state.auditLogs.some((a) => a.action === 'ADMIN_PROMOTED')).toBe(true);
+  });
+
+  it('TXC-2) tx 클라이언트에서도 마지막 관리자 강등은 LAST_ADMIN_PROTECTED, 아무것도 쓰지 않는다', async () => {
+    const { prisma, state } = buildFakePrisma({ users: [makeAdmin(1)], effectiveAdminIds: [1] });
+
+    const result = await toggleAdminRole(
+      { targetUserId: 1, setAdmin: false, actorId: 1 },
+      { prisma: asTxClient(prisma) },
+    );
+
+    expect(result).toEqual({ ok: false, code: 'LAST_ADMIN_PROTECTED' });
+    expect(state.users[0]!.isAdmin).toBe(true);
+    expect(state.auditLogs).toHaveLength(0);
+  });
+});

@@ -13,9 +13,15 @@
  * Mocks: hand-rolled in-memory Prisma fake. Argon2id 검증은 실제 hashPassword 결과를 사용.
  */
 import type { PrismaClient } from '@rhymix-ts/db';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { hashPassword } from './password';
+// verifyPassword 호출 여부를 관찰하기 위해 실제 구현을 감싼다(동작은 그대로).
+vi.mock('./password', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./password')>();
+  return { ...actual, verifyPassword: vi.fn(actual.verifyPassword) };
+});
+
+import { hashPassword, verifyPassword } from './password';
 import { ARGON2ID_PARAMS } from './password-config';
 import { type LoginConfig, login } from './login';
 
@@ -35,6 +41,11 @@ interface FakeUser {
   isAdmin: boolean;
   lastLoginIp: string | null;
   lastLoginAt: Date | null;
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-007: 이용 제한 (관리자 화면 전용 값)
+  restrictedUntil?: Date | null;
+  restrictionReason?: string | null;
+  denyReason?: string | null;
+  adminMemo?: string | null;
 }
 interface FakeDenied {
   kind: 'USER_ID' | 'NICK_NAME';
@@ -429,5 +440,109 @@ describe('login', () => {
       config: baseConfig(),
     });
     expect(result).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// SPEC-LEGACY-PARITY-002 REQ-MEMB-007 / AC-MEMB-007 — 이용 제한
+// ---------------------------------------------------------------------------
+
+describe('login — 이용 제한 종료일 (REQ-MEMB-007)', () => {
+  const RESTRICTION = {
+    restrictedUntil: new Date('2026-12-10T00:00:00.000Z'), // @db.Date 는 UTC 자정으로 읽힌다
+    restrictionReason: '도배',
+    denyReason: '광고',
+    adminMemo: '확인 필요',
+  };
+  const config = (): LoginConfig => baseConfig({ siteTimezone: 'Asia/Seoul' });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function at(iso: string) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(iso));
+  }
+
+  it('종료일 당일(사이트 시간대 2026-12-10 03:00, UTC 로는 12-09) → INVALID_CREDENTIALS, 사유 비공개', async () => {
+    at('2026-12-10T03:00:00+09:00');
+    const u = await makeUser(RESTRICTION);
+    const { prisma, state } = buildFakePrisma({ preexistingUsers: [u] });
+    const result = await login(baseInput(), { prisma, config: config() });
+    expect(result).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' });
+    expect(Object.keys(result).sort()).toEqual(['code', 'ok']);
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain('도배');
+    expect(serialized).not.toContain('광고');
+    expect(state.users[0]?.lastLoginAt).toBeNull();
+  });
+
+  it('종료일 당일 마지막 순간(23:59 KST) → 여전히 거부', async () => {
+    at('2026-12-10T23:59:00+09:00');
+    const u = await makeUser(RESTRICTION);
+    const { prisma } = buildFakePrisma({ preexistingUsers: [u] });
+    const result = await login(baseInput(), { prisma, config: config() });
+    expect(result).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' });
+  });
+
+  it('익일 00:00 KST → 로그인 성공', async () => {
+    at('2026-12-11T00:00:00+09:00');
+    const u = await makeUser(RESTRICTION);
+    const { prisma } = buildFakePrisma({ preexistingUsers: [u] });
+    const result = await login(baseInput(), { prisma, config: config() });
+    expect(result.ok).toBe(true);
+  });
+
+  it('종료일이 미래(전날) → 거부', async () => {
+    at('2026-12-09T12:00:00+09:00');
+    const u = await makeUser(RESTRICTION);
+    const { prisma } = buildFakePrisma({ preexistingUsers: [u] });
+    const result = await login(baseInput(), { prisma, config: config() });
+    expect(result).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' });
+  });
+
+  it('관리자가 제한을 지우면(종료일 null) 같은 날에도 성공', async () => {
+    at('2026-12-10T03:00:00+09:00');
+    const u = await makeUser({ ...RESTRICTION, restrictedUntil: null });
+    const { prisma } = buildFakePrisma({ preexistingUsers: [u] });
+    const result = await login(baseInput(), { prisma, config: config() });
+    expect(result.ok).toBe(true);
+  });
+
+  it('시간대가 다르면 경계도 달라진다: UTC 사이트에서 2026-12-10T23:30Z 는 12-10 → 거부, 12-11T00:00Z → 성공', async () => {
+    const u = await makeUser(RESTRICTION);
+    const cfg = baseConfig({ siteTimezone: 'UTC' });
+    at('2026-12-10T23:30:00Z');
+    const a = buildFakePrisma({ preexistingUsers: [u] });
+    expect(await login(baseInput(), { prisma: a.prisma, config: cfg })).toEqual({
+      ok: false,
+      code: 'INVALID_CREDENTIALS',
+    });
+    at('2026-12-11T00:00:00Z');
+    const b = buildFakePrisma({ preexistingUsers: [{ ...u }] });
+    expect((await login(baseInput(), { prisma: b.prisma, config: cfg })).ok).toBe(true);
+  });
+
+  // 응답 시간으로 제한 상태가 드러나지 않도록, 제한 판정 분기도 비밀번호 검증 1회를 수행한다.
+  it('시간 특성: 이용 제한 회원 로그인도 비밀번호 검증을 정확히 1회 수행한다(틀린 비밀번호 경로와 같다)', async () => {
+    at('2026-12-10T03:00:00+09:00');
+    const u = await makeUser(RESTRICTION);
+    const { prisma } = buildFakePrisma({ preexistingUsers: [u] });
+
+    vi.mocked(verifyPassword).mockClear();
+    const restricted = await login(baseInput(), { prisma, config: config() });
+    const restrictedCalls = vi.mocked(verifyPassword).mock.calls.length;
+
+    vi.mocked(verifyPassword).mockClear();
+    const plainUser = await makeUser();
+    const wrong = buildFakePrisma({ preexistingUsers: [plainUser] });
+    const wrongResult = await login(baseInput({ password: 'wrong-password-xyz' }), { prisma: wrong.prisma, config: config() });
+    const wrongCalls = vi.mocked(verifyPassword).mock.calls.length;
+
+    expect(restricted).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' });
+    expect(wrongResult).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' });
+    expect(wrongCalls).toBe(1);
+    expect(restrictedCalls).toBe(wrongCalls);
   });
 });

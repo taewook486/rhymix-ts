@@ -645,3 +645,57 @@ describe('softDeleteUser', () => {
     expect(result).toEqual({ ok: false, code: 'TARGET_NOT_FOUND' });
   });
 });
+
+// ---------------------------------------------------------------------------
+// SPEC-LEGACY-PARITY-002 M2 — 외부 트랜잭션 클라이언트 수용 (REQ-MEMB-003 원자적 저장)
+// ---------------------------------------------------------------------------
+
+describe('changeUserStatus — 외부 트랜잭션 클라이언트', () => {
+  /** `$transaction` 이 없는 클라이언트 = Prisma.TransactionClient 와 같은 모양. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function asTxClient(prisma: PrismaClient): PrismaClient {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const copy: any = { ...(prisma as any) };
+    delete copy.$transaction;
+    return copy as PrismaClient;
+  }
+
+  it('TXC-1) tx 클라이언트를 받으면 중첩 $transaction 없이 같은 부수효과(상태 갱신 + 세션 무효화 + AuditLog)를 적용한다', async () => {
+    const admin = makeUser({ id: 1, isAdmin: true });
+    const target = makeUser({ id: 2, userId: 'bob' });
+    const { prisma, state } = buildFakePrisma({
+      users: [admin, target],
+      autoLogins: [{ id: 1, userId: 2 }],
+    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const nested = vi.spyOn(prisma as any, '$transaction');
+
+    const result = await changeUserStatus(
+      { targetUserId: 2, newStatus: 'SUSPENDED', actorId: 1 },
+      ctx(asTxClient(prisma)),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(nested).not.toHaveBeenCalled();
+    expect(state.users.find((u) => u.id === 2)?.status).toBe('SUSPENDED');
+    expect(state.sessionRevocations).toHaveLength(1);
+    expect(state.autoLogins.filter((a) => a.userId === 2)).toHaveLength(0);
+    expect(state.auditLogs.some((l) => l.action === 'STATUS_CHANGED')).toBe(true);
+  });
+
+  it('TXC-2) 일반 PrismaClient 를 받으면 기존처럼 자체 $transaction 을 연다 (동작 불변)', async () => {
+    const admin = makeUser({ id: 1, isAdmin: true });
+    const target = makeUser({ id: 2, userId: 'bob' });
+    const { prisma } = buildFakePrisma({ users: [admin, target] });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const own = vi.spyOn(prisma as any, '$transaction');
+
+    const result = await changeUserStatus(
+      { targetUserId: 2, newStatus: 'APPROVED', actorId: 1 },
+      ctx(prisma),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(own).toHaveBeenCalledTimes(1);
+  });
+});

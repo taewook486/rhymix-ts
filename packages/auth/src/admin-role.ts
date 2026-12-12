@@ -16,6 +16,7 @@
 import type { PrismaClient } from '@rhymix-ts/db';
 
 import { resolveAdminPrivilege, assertCanDemote, LastAdminProtectedError } from './rbac';
+import { withTransaction } from './tx';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -66,7 +67,7 @@ export async function toggleAdminRole(
 
   // 2) 트랜잭션: (강등 시 assertCanDemote) + User.isAdmin 업데이트 + AuditLog.
   try {
-    await prisma.$transaction(async (tx) => {
+    await withTransaction(prisma, async (tx) => {
       if (!setAdmin) {
         // 강등: race-safe 마지막 admin 보호.
         await assertCanDemote(targetUserId, tx as PrismaClient);

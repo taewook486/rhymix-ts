@@ -71,6 +71,46 @@ export interface LoginConfig {
    * (REQ-AUTH-014) on/off. 미지정 시 기존 동작(켜짐)을 유지한다.
    */
   autoRehashEnabled?: boolean;
+  /**
+   * SPEC-LEGACY-PARITY-002 REQ-MEMB-007: 이용 제한 종료일 비교에 쓰는 사이트 시간대(IANA).
+   * 미지정이거나 해석할 수 없으면 사이트 기본 시간대(Asia/Seoul)를 쓴다.
+   */
+  siteTimezone?: string;
+}
+
+const DEFAULT_SITE_TIMEZONE = 'Asia/Seoul';
+
+/**
+ * 이용 제한 중인지 판정한다 — 사이트 시간대의 오늘이 종료일 이하이면 제한(종료일 당일 포함,
+ * 레거시 `substr(limit_date,0,8) >= date('Ymd')` 와 같은 경계). 종료일이 없으면 제한 없음.
+ * `@db.Date` 는 UTC 자정 Date 로 읽히므로 UTC 기준 날짜 문자열로 비교한다.
+ *
+ * @MX:ANCHOR: 이용 제한 판정 단일 관문 — login() 과 자동 로그인 분기가 같은 함수를 쓴다.
+ * @MX:REASON: 경로마다 경계 계산을 따로 두면 한쪽만 제한을 우회한다.
+ * @MX:SPEC: SPEC-LEGACY-PARITY-002 REQ-MEMB-007
+ */
+export function isUsageRestricted(
+  restrictedUntil: Date | null | undefined,
+  siteTimezone?: string,
+): boolean {
+  if (!restrictedUntil) return false;
+  return restrictedUntil.toISOString().slice(0, 10) >= todayInSiteTimezone(siteTimezone);
+}
+
+/** 사이트 시간대의 오늘 날짜(YYYY-MM-DD). 잘못된 시간대면 기본 시간대로 되돌아간다. */
+function todayInSiteTimezone(timeZone: string | undefined): string {
+  const format = (tz: string) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  try {
+    return format(timeZone || DEFAULT_SITE_TIMEZONE);
+  } catch {
+    return format(DEFAULT_SITE_TIMEZONE);
+  }
 }
 
 /** Public-facing user payload — never includes passwordHash. */
@@ -267,6 +307,21 @@ export async function login(
     // 비밀번호 검증조차 하지 않는다 (계정이 잠긴 상태에서 valid/invalid 구분이
     // 의미 없고, 잠긴 계정에 대한 무차별 시도를 LoginAttempt에 누적할 필요도 없다).
     // status별 LoginAttempt 카운터 정책은 Slice E의 rate-limiter가 도입할 때 분화.
+    return await failClosed(ctx, ip, identifier, userAgent);
+  }
+
+  // 4.5) 이용 제한 종료일 게이트 — SPEC-LEGACY-PARITY-002 REQ-MEMB-007.
+  //      사이트 시간대의 오늘이 종료일 이하이면 status 게이트와 같은 실패 경로로 거부한다.
+  //      제한 사실·사유는 응답 어디에도 싣지 않는다(REQ-AUTH-051). @db.Date 는 UTC 자정으로 읽힌다.
+  if (
+    isUsageRestricted(
+      (user as { restrictedUntil?: Date | null }).restrictedUntil,
+      ctx.config.siteTimezone,
+    )
+  ) {
+    // 응답 시간으로 제한 상태가 드러나지 않도록 사용자 없음 분기(3)처럼 Argon2 검증 1회를 수행해
+    // 틀린 비밀번호 경로와 시간 특성을 맞춘다. 결과는 쓰지 않는다.
+    await verifyPassword(rawInput.password, await getDummyEncoded());
     return await failClosed(ctx, ip, identifier, userAgent);
   }
 

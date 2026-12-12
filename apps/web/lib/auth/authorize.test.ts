@@ -26,10 +26,14 @@ const {
   consumeAutoLoginMarkerMock,
   loginMock,
   prismaUserFindUniqueMock,
+  isUsageRestrictedMock,
+  siteSettingFindUniqueMock,
 } = vi.hoisted(() => ({
   consumeAutoLoginMarkerMock: vi.fn(),
   loginMock: vi.fn(),
   prismaUserFindUniqueMock: vi.fn(),
+  isUsageRestrictedMock: vi.fn(),
+  siteSettingFindUniqueMock: vi.fn(),
 }));
 
 vi.mock('@rhymix-ts/auth', () => ({
@@ -37,6 +41,8 @@ vi.mock('@rhymix-ts/auth', () => ({
   login: loginMock,
   // Branch A
   consumeAutoLoginMarker: consumeAutoLoginMarkerMock,
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-007: 이용 제한 판정
+  isUsageRestricted: isUsageRestrictedMock,
 }));
 
 vi.mock('@rhymix-ts/db', () => ({
@@ -44,8 +50,8 @@ vi.mock('@rhymix-ts/db', () => ({
     user: { findUnique: prismaUserFindUniqueMock },
     // Branch B(password 경로)의 CAPTCHA 동적 설정 조회(resolveDefaultSiteId +
     // siteSetting.findUnique)가 호출하는 모델들.
-    site: { findFirst: vi.fn().mockResolvedValue({ id: 1 }) },
-    siteSetting: { findUnique: vi.fn().mockResolvedValue(null) },
+    site: { findFirst: vi.fn().mockResolvedValue({ id: 1 }), findUnique: vi.fn().mockResolvedValue(null) },
+    siteSetting: { findUnique: siteSettingFindUniqueMock },
   },
 }));
 
@@ -104,6 +110,8 @@ function makeReq(): Request {
 describe('credentialsProvider.authorize — Slice H', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    isUsageRestrictedMock.mockReturnValue(false);
+    siteSettingFindUniqueMock.mockResolvedValue(null);
   });
 
   // -------------------------------------------------------------------------
@@ -237,5 +245,43 @@ describe('credentialsProvider.authorize — Slice H', () => {
     );
 
     expect(result).toBeNull();
+  });
+
+  // -------------------------------------------------------------------------
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-007: 자동 로그인 분기도 이용 제한을 지킨다
+  // -------------------------------------------------------------------------
+  it('LGP-002: autologin + 이용 제한 중인 회원 → null (세션 발급 안 함), 사이트 시간대를 판정에 넘긴다', async () => {
+    consumeAutoLoginMarkerMock.mockReturnValue(true);
+    const restrictedUntil = new Date('2026-12-10T00:00:00.000Z');
+    prismaUserFindUniqueMock.mockResolvedValue({
+      id: 42,
+      emailAddress: 'alice@example.com',
+      nickName: 'alice',
+      status: 'APPROVED',
+      restrictedUntil,
+    });
+    siteSettingFindUniqueMock.mockImplementation(async (args: { where: { siteId_key: { key: string } } }) =>
+      args.where.siteId_key.key === 'advanced.routing' ? { value: { siteTimezone: 'Asia/Seoul' } } : null,
+    );
+    isUsageRestrictedMock.mockReturnValue(true);
+
+    const result = await authorize({ autologinUserId: '42', autologinNonce: 'good-nonce' }, makeReq());
+
+    expect(result).toBeNull();
+    expect(isUsageRestrictedMock).toHaveBeenCalledWith(restrictedUntil, 'Asia/Seoul');
+  });
+
+  it('LGP-002: autologin + 제한 없음(restrictedUntil null) → 판정 호출 없이 통과', async () => {
+    consumeAutoLoginMarkerMock.mockReturnValue(true);
+    prismaUserFindUniqueMock.mockResolvedValue({
+      id: 42,
+      emailAddress: 'alice@example.com',
+      nickName: 'alice',
+      status: 'APPROVED',
+      restrictedUntil: null,
+    });
+    const result = await authorize({ autologinUserId: '42', autologinNonce: 'good-nonce' }, makeReq());
+    expect(result).toEqual({ id: '42', name: 'alice', email: 'alice@example.com' });
+    expect(isUsageRestrictedMock).not.toHaveBeenCalled();
   });
 });

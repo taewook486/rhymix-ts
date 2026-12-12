@@ -262,7 +262,12 @@ export function MemberTable({ users, total, showProfilePhoto, searchParams }: Me
                   </span>
                 </td>
               )}
-              <td className="px-3 py-2 font-mono text-xs">{user.userId}</td>
+              <td className="px-3 py-2 font-mono text-xs">
+                {/* SPEC-LEGACY-PARITY-002 REQ-MEMB-001: 행에서 회원 상세·수정 화면으로 */}
+                <Link href={`/admin/members/${user.id}`} className="text-blue-700 hover:underline">
+                  {user.userId}
+                </Link>
+              </td>
               <td className="px-3 py-2">{user.nickName}</td>
               <td className="px-3 py-2 text-zinc-600">{user.emailAddress}</td>
               <td className="px-3 py-2">

@@ -255,7 +255,7 @@ export interface SignupFailure {
  * 요건은 SPEC-MEMBER-ADMIN-001 REQ-MADM-025(validatePasswordPolicy)가 구현한다.
  * RockYou 등 대규모 사전 기반 검사는 여전히 범위 밖(후속 SPEC).
  */
-const COMMON_PASSWORDS = new Set<string>([
+export const COMMON_PASSWORDS = new Set<string>([
   'password',
   '1234567890',
   'qwertyuiop',

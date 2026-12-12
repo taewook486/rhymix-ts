@@ -26,11 +26,27 @@ import Credentials from 'next-auth/providers/credentials';
 import Kakao from 'next-auth/providers/kakao';
 import Google from 'next-auth/providers/google';
 
-import { consumeAutoLoginMarker, login, socialAuth } from '@rhymix-ts/auth';
+import { consumeAutoLoginMarker, isUsageRestricted, login, socialAuth } from '@rhymix-ts/auth';
 import { prisma } from '@rhymix-ts/db';
 
 import { createJwtCallback, createSessionCallback, createSignInCallback } from './callbacks';
 import { resolveDefaultSiteId } from './site';
+
+/**
+ * 사이트 시간대(IANA) — 읽기 순서: SiteSetting `advanced.routing.siteTimezone`(관리자 고급 설정)
+ * → 설치 때 저장되는 `Site.timeZone` → 없으면 undefined(판정 함수가 Asia/Seoul 로 되돌아간다).
+ * SPEC-LEGACY-PARITY-002 REQ-MEMB-007 (이용 제한 종료일 경계).
+ */
+async function readSiteTimezone(siteId: number): Promise<string | undefined> {
+  const row = await prisma.siteSetting.findUnique({
+    where: { siteId_key: { siteId, key: 'advanced.routing' } },
+  });
+  const configured = (row?.value as { siteTimezone?: unknown } | null | undefined)?.siteTimezone;
+  if (typeof configured === 'string' && configured.length > 0) return configured;
+
+  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { timeZone: true } });
+  return typeof site?.timeZone === 'string' && site.timeZone.length > 0 ? site.timeZone : undefined;
+}
 
 /**
  * Best-effort IP/User-Agent 추출 — Auth.js Credentials authorize() 의 두 번째
@@ -94,6 +110,13 @@ export const credentialsProvider = Credentials({
       if (!user || user.status !== 'APPROVED') {
         return null;
       }
+      // SPEC-LEGACY-PARITY-002 REQ-MEMB-007: 자동 로그인도 이용 제한 중이면 세션을 발급하지 않는다.
+      if (user.restrictedUntil) {
+        const siteTimezone = await readSiteTimezone(await resolveDefaultSiteId(prisma));
+        if (isUsageRestricted(user.restrictedUntil, siteTimezone)) {
+          return null;
+        }
+      }
       return {
         id: String(user.id),
         name: user.nickName ?? user.emailAddress,
@@ -118,7 +141,7 @@ export const credentialsProvider = Credentials({
     // ISSUE #1 FIX: SiteSettings에서 CAPTCHA 설정 동적으로 로드
     // SPEC-MEMBER-ADMIN-001 REQ-MADM-027: 자동 재해싱 토글도 함께 로드한다.
     const siteId = await resolveDefaultSiteId(prisma);
-    const [captchaLoginEnabled, captchaSecretKey, captchaThreshold, autoRehashSetting, maxFailedSetting] =
+    const [captchaLoginEnabled, captchaSecretKey, captchaThreshold, autoRehashSetting, maxFailedSetting, siteTimezone] =
       await Promise.all([
         prisma.siteSetting.findUnique({
           where: { siteId_key: { siteId, key: 'security.captcha.login.enabled' } },
@@ -136,6 +159,8 @@ export const credentialsProvider = Credentials({
         prisma.siteSetting.findUnique({
           where: { siteId_key: { siteId, key: 'member.login.maxFailedAttempts' } },
         }),
+        // 이용 제한 종료일 비교용 사이트 시간대 (REQ-MEMB-007)
+        readSiteTimezone(siteId),
       ]);
 
     // 저장된 값이 양의 정수일 때만 쓴다. 없거나 쓸 수 없는 값이면 지정하지 않아
@@ -162,6 +187,7 @@ export const credentialsProvider = Credentials({
           autoRehashEnabled: (autoRehashSetting?.value as boolean | undefined) ?? true,
           // 관리자가 저장한 최대 로그인 실패 횟수 (없으면 login() 기본값 5)
           maxErrorCount,
+          siteTimezone,
         },
       },
     );
