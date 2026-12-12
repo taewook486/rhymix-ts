@@ -829,6 +829,28 @@ export const adminUserRouter = router({
 
         return { total, items, page: input.page, pageSize: input.pageSize };
       }),
+
+    /**
+     * 기간 삭제 (SPEC-LEGACY-PARITY-002 REQ-MEMB-009).
+     *
+     * "지금 − N×24시간" 보다 이른 기록만 지우고 건수를 돌려준다. 닉네임 변경 기록은 로그인 실패
+     * 집계와 무관하므로 최소 1일만 적용한다(design.md D4). 감사는 auditLogger 가 남긴다.
+     */
+    purge: protectedAdminProcedure
+      .input(z.object({ days: z.number().int() }))
+      .mutation(async ({ ctx, input }) => {
+        if (input.days < 1) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: '삭제 기간은 1일 이상이어야 합니다.',
+          });
+        }
+        const cutoff = new Date(Date.now() - input.days * 24 * 60 * 60 * 1000);
+        const { count } = await ctx.prisma.nicknameChangeLog.deleteMany({
+          where: { changedAt: { lt: cutoff } },
+        });
+        return { deleted: count, cutoff };
+      }),
   }),
 
   deniedList: router({

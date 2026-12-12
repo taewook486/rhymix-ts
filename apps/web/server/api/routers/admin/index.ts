@@ -55,6 +55,7 @@ import { adminPollRouter } from './poll';
 import { adminTwoFactorRouter } from './two-factor';
 import { adminTagRouter } from './tag';
 import { adminMailLogRouter } from './mail-log';
+import { adminAuthLogRouter } from './auth-log';
 
 export const adminRouter = router({
   module:          adminModuleRouter,
@@ -90,4 +91,5 @@ export const adminRouter = router({
   twoFactor:        adminTwoFactorRouter,
   tag:              adminTagRouter,
   mailLog:          adminMailLogRouter,
+  authLog:          adminAuthLogRouter,
 });

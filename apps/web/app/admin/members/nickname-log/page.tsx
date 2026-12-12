@@ -6,7 +6,10 @@
  *
  * @MX:SPEC: SPEC-MEMBER-ADMIN-001 REQ-MADM-001, REQ-MADM-002, REQ-MADM-003
  */
+import Link from 'next/link';
 import { getServerCaller } from '@/lib/trpc/server';
+import { PurgeForm } from '../auth-log/PurgeForm';
+import { purgeNicknameLogAction } from '../auth-log/actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +33,15 @@ export default async function AdminNicknameLogPage({ searchParams }: PageProps) 
 
   return (
     <div>
-      <h1 className="text-xl font-semibold mb-4">닉네임 변경 기록</h1>
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-xl font-semibold">닉네임 변경 기록</h1>
+        <Link href="/admin/members/auth-log" className="text-sm text-blue-600 hover:underline">
+          인증 로그 →
+        </Link>
+      </div>
+
+      {/* REQ-MEMB-009: 닉네임 변경 기록은 로그인 실패 집계와 무관하므로 최소 1일 */}
+      <PurgeForm action={purgeNicknameLogAction} minDays={1} label="닉네임 변경 기록" />
 
       <div className="text-sm text-zinc-500 mb-2">총 {data.total}건</div>
       <table className="w-full text-sm border-collapse">
