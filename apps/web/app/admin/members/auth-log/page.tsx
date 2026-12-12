@@ -136,6 +136,12 @@ export default async function AdminAuthLogPage({ searchParams }: PageProps) {
 
       <PurgeForm action={purgeAuthLogAction} minDays={data.minPurgeDays} label="인증 로그" />
 
+      {data.truncated && (
+        <p className="mb-2 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800" role="status">
+          일치 회원이 많아 일부만 검색했습니다. 검색어를 더 좁혀 주세요.
+        </p>
+      )}
+
       <div className="text-sm text-zinc-500 mb-2">총 {data.total}건</div>
       <table className="w-full text-sm border-collapse">
         <thead>

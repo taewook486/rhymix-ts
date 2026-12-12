@@ -124,6 +124,22 @@ describe('AdminAuthLogPage (AC-MEMB-008)', () => {
   });
 });
 
+describe('회원 검색 상한 안내', () => {
+  const NOTICE = '일치 회원이 많아 일부만 검색했습니다';
+
+  it('truncated 면 안내를 보인다', async () => {
+    mockList.mockResolvedValue({ ...sample, truncated: true });
+    const { queryByText } = await renderPage({ search: 'm' });
+    expect(queryByText(NOTICE, { exact: false })).not.toBeNull();
+  });
+
+  it('truncated 가 아니면 안내가 없다', async () => {
+    mockList.mockResolvedValue({ ...sample, truncated: false });
+    const { queryByText } = await renderPage({ search: 'm' });
+    expect(queryByText(NOTICE, { exact: false })).toBeNull();
+  });
+});
+
 describe('기간 삭제 폼 (AC-MEMB-009)', () => {
   it('서버가 알려 준 최소 일수를 입력 안내로 보여 준다', async () => {
     mockList.mockResolvedValue({ ...sample, minPurgeDays: 2 });

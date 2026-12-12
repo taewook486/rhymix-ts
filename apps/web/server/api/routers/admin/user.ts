@@ -837,7 +837,7 @@ export const adminUserRouter = router({
      * 집계와 무관하므로 최소 1일만 적용한다(design.md D4). 감사는 auditLogger 가 남긴다.
      */
     purge: protectedAdminProcedure
-      .input(z.object({ days: z.number().int() }))
+      .input(z.object({ days: z.number().int().max(36500) }))
       .mutation(async ({ ctx, input }) => {
         if (input.days < 1) {
           throw new TRPCError({

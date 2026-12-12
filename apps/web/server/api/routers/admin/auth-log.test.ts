@@ -157,6 +157,33 @@ describe('admin.authLog.list (REQ-MEMB-008, AC-MEMB-008)', () => {
     expect(mockAttemptFindMany.mock.calls[0]![0].where).toEqual({ AND: [{ id: { in: [] } }] });
   });
 
+  const members = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ userId: `m${i}`, emailAddress: `m${i}@example.com` }));
+
+  it('일치 회원이 상한(500)에 닿으면 truncated: true 이고, 회원 조회 순서는 id 로 고정한다', async () => {
+    mockUserFindMany.mockResolvedValueOnce(members(500));
+    const caller = await makeCaller(adminCtx);
+
+    const res = await caller.list({ search: 'm', searchField: 'userName' });
+
+    expect(mockUserFindMany.mock.calls[0]![0]).toMatchObject({ orderBy: { id: 'asc' }, take: 500 });
+    expect(res.truncated).toBe(true);
+  });
+
+  it('일치 회원이 상한보다 적으면 truncated: false 다', async () => {
+    mockUserFindMany.mockResolvedValueOnce(members(499));
+    const caller = await makeCaller(adminCtx);
+
+    const res = await caller.list({ search: 'm', searchField: 'userName' });
+
+    expect(res.truncated).toBe(false);
+  });
+
+  it('회원을 조회하지 않는 검색(IP)은 truncated: false 다', async () => {
+    const caller = await makeCaller(adminCtx);
+    await expect(caller.list({ search: '10.', searchField: 'ip' })).resolves.toMatchObject({ truncated: false });
+  });
+
   it('각 행에 일치 회원(아이디 또는 이메일 기준)을 붙이고, 없으면 null 이다', async () => {
     mockAttemptFindMany.mockResolvedValue([
       { id: 3, ip: '::1', identifier: 'member1', result: 'SUCCESS', createdAt: new Date() },
@@ -266,6 +293,17 @@ describe('admin.authLog.purge (REQ-MEMB-009, AC-MEMB-009)', () => {
     const caller = await makeCaller(nonAdminCtx);
     await expect(caller.purge({ days: 30 })).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(mockAttemptDeleteMany).not.toHaveBeenCalled();
+  });
+
+  it('상한(36500일)을 넘는 일수는 거부하고 삭제하지 않는다. 36500일은 수락한다', async () => {
+    mockAttemptDeleteMany.mockResolvedValue({ count: 0 });
+    const caller = await makeCaller(adminCtx);
+
+    await expect(caller.purge({ days: 36501 })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(caller.purge({ days: 1e300 })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    expect(mockAttemptDeleteMany).not.toHaveBeenCalled();
+
+    await expect(caller.purge({ days: 36500 })).resolves.toMatchObject({ deleted: 0 });
   });
 
   it('성공한 삭제는 AdminLog 에 남는다(auditLogger 미들웨어)', async () => {

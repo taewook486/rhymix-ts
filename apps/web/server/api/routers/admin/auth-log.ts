@@ -21,6 +21,8 @@ const DEFAULT_WINDOW_MINUTES = 10;
 const WINDOW_SETTING_KEY = 'member.login.failedAttemptWindowMinutes';
 /** 회원 필드 검색이 identifier 후보로 펼치는 회원 수의 상한. 넘으면 앞쪽 회원만 쓴다. */
 const MEMBER_MATCH_LIMIT = 500;
+/** 삭제 기준 일수의 상한(100년). 더 큰 값은 cutoff 가 Date·DB 범위를 벗어난다. */
+const MAX_PURGE_DAYS = 36500;
 
 const ResultEnum = z.enum(['SUCCESS', 'INVALID_CREDENTIALS', 'STATUS_BLOCKED', 'RATE_LIMITED']);
 const SearchFieldEnum = z.enum(['all', 'ip', 'identifier', 'userId', 'email', 'userName', 'nickName']);
@@ -61,6 +63,8 @@ export const adminAuthLogRouter = router({
     .query(async ({ ctx, input }) => {
       const and: Prisma.LoginAttemptWhereInput[] = [];
       if (input.result) and.push({ result: input.result });
+      /** 일치 회원이 상한에 닿아 일부만 검색했는지. */
+      let truncated = false;
 
       if (input.search) {
         const q = input.search;
@@ -79,8 +83,10 @@ export const adminAuthLogRouter = router({
           const users = await ctx.prisma.user.findMany({
             where: { OR: memberOr },
             select: { userId: true, emailAddress: true },
+            orderBy: { id: 'asc' },
             take: MEMBER_MATCH_LIMIT,
           });
+          truncated = users.length === MEMBER_MATCH_LIMIT;
           const ids = [...new Set(users.flatMap((u) => [u.userId, u.emailAddress]))];
           if (ids.length > 0) or.push({ identifier: { in: ids } });
         }
@@ -133,12 +139,13 @@ export const adminAuthLogRouter = router({
         page: input.page,
         pageSize: input.pageSize,
         minPurgeDays: minPurgeDaysFor(windowMinutes),
+        truncated,
       };
     }),
 
   /** 기간 삭제 (REQ-MEMB-009): N일보다 오래된 인증 로그를 지우고 건수를 돌려준다. */
   purge: protectedAdminProcedure
-    .input(z.object({ days: z.number().int() }))
+    .input(z.object({ days: z.number().int().max(MAX_PURGE_DAYS) }))
     .mutation(async ({ ctx, input }) => {
       const minDays = minPurgeDaysFor(await readWindowMinutes(ctx));
       if (input.days < minDays) {

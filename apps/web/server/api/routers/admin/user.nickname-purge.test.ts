@@ -86,6 +86,17 @@ describe('admin.user.nicknameLog.purge (REQ-MEMB-009, AC-MEMB-009)', () => {
     await expect(caller.nicknameLog.purge({ days: 1 })).resolves.toMatchObject({ deleted: 0 });
   });
 
+  it('상한(36500일)을 넘는 일수는 거부하고 삭제하지 않는다. 36500일은 수락한다', async () => {
+    mockDeleteMany.mockResolvedValue({ count: 0 });
+    const caller = await makeCaller(adminCtx);
+
+    await expect(caller.nicknameLog.purge({ days: 36501 })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    await expect(caller.nicknameLog.purge({ days: 1e300 })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    expect(mockDeleteMany).not.toHaveBeenCalled();
+
+    await expect(caller.nicknameLog.purge({ days: 36500 })).resolves.toMatchObject({ deleted: 0 });
+  });
+
   it('비관리자는 거부되고 삭제하지 않는다', async () => {
     const caller = await makeCaller(nonAdminCtx);
     await expect(caller.nicknameLog.purge({ days: 30 })).rejects.toMatchObject({ code: 'FORBIDDEN' });

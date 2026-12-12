@@ -66,6 +66,24 @@ describe('purgeAuthLogAction', () => {
     expect(mockAuthPurge).not.toHaveBeenCalled();
   });
 
+  it('삭제는 성공했는데 화면 갱신이 실패해도 성공으로 알린다', async () => {
+    mockAuthPurge.mockResolvedValue({ deleted: 4 });
+    mockRevalidate.mockImplementationOnce(() => {
+      throw new Error('revalidate failed');
+    });
+    const { purgeAuthLogAction } = await import('./actions');
+
+    await expect(purgeAuthLogAction(null, form('30'))).resolves.toEqual({ deleted: 4 });
+  });
+
+  it('상한(36500일)을 넘는 입력은 읽을 수 있는 문구로 거부하고 프로시저를 부르지 않는다', async () => {
+    const { purgeAuthLogAction } = await import('./actions');
+    await expect(purgeAuthLogAction(null, form('36501'))).resolves.toEqual({
+      error: '삭제 기간은 36500일 이하여야 합니다.',
+    });
+    expect(mockAuthPurge).not.toHaveBeenCalled();
+  });
+
   it('예상 밖 오류는 일반 문구로 바꿔 내부 정보를 노출하지 않는다', async () => {
     mockAuthPurge.mockRejectedValue(new Error('connect ECONNREFUSED 127.0.0.1:5444'));
     const { purgeAuthLogAction } = await import('./actions');
@@ -87,6 +105,16 @@ describe('purgeNicknameLogAction', () => {
     expect(mockAuthPurge).not.toHaveBeenCalled();
     expect(res).toEqual({ deleted: 2 });
     expect(mockRevalidate).toHaveBeenCalledWith('/admin/members/nickname-log');
+  });
+
+  it('삭제는 성공했는데 화면 갱신이 실패해도 성공으로 알린다', async () => {
+    mockNicknamePurge.mockResolvedValue({ deleted: 2 });
+    mockRevalidate.mockImplementationOnce(() => {
+      throw new Error('revalidate failed');
+    });
+    const { purgeNicknameLogAction } = await import('./actions');
+
+    await expect(purgeNicknameLogAction(null, form('7'))).resolves.toEqual({ deleted: 2 });
   });
 
   it('0일은 프로시저가 거부한 메시지를 그대로 돌려준다', async () => {
