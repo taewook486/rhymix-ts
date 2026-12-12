@@ -10,6 +10,7 @@
  *             fan_in >= 2 (admin tRPC, future bulk import tools).
  * @MX:SPEC: SPEC-ADMIN-002 REQ-ADMIN2-070, REQ-ADMIN2-071
  */
+import { pointHooks } from '@rhymix-ts/point';
 import type { PrismaClient, Document } from '@prisma/client';
 import { BoardPermissionDeniedError } from './document';
 
@@ -236,6 +237,7 @@ export async function bulkUpdateDocuments(
             await txClient.document.delete({
               where: { id: documentId },
             });
+            await pointHooks.onContentDeleted(ctx.prisma, { kind: 'DOCUMENT', ids: [documentId] }, tx);
             break;
           }
 
@@ -259,6 +261,8 @@ export async function bulkUpdateDocuments(
                 expiresAt,
               },
             });
+            // 회수 시점은 deleteDocument 와 같다(휴지통 이동). 뒤의 완전 삭제는 다시 회수하지 않는다.
+            await pointHooks.onContentDeleted(ctx.prisma, { kind: 'DOCUMENT', ids: [documentId] }, tx);
             break;
           }
 

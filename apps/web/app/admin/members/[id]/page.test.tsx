@@ -47,6 +47,10 @@ vi.mock('@/lib/trpc/server', () => ({
   }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+const mockPointConfig = vi.fn().mockResolvedValue(null);
+vi.mock('@rhymix-ts/db', () => ({
+  prisma: { sitePointConfig: { findUnique: (...a: unknown[]) => mockPointConfig(...a) } },
+}));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
@@ -76,6 +80,13 @@ describe('AdminMemberDetailPage (LGP-002 M2)', () => {
     expect(text).toContain('1,234');
     expect(text).toContain('2026');
     expect(getByText(/회원 상세/)).toBeTruthy();
+  });
+
+  it('AC-MEMB-011: 저장한 포인트 이름을 잔액에 붙이고, 없거나 비면 "P"', async () => {
+    mockPointConfig.mockResolvedValueOnce({ pointName: '코인' });
+    expect((await renderPage()).container.textContent).toContain('1,234 코인');
+    mockPointConfig.mockResolvedValueOnce({ pointName: ' ' });
+    expect((await renderPage()).container.textContent).toContain('1,234 P');
   });
 
   it('AC-001: 포인트 이력과 닉네임 변경 기록으로 가는 링크가 있다', async () => {

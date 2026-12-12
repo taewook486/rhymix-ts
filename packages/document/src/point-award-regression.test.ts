@@ -37,26 +37,14 @@ vi.setConfig({ testTimeout: 240_000 });
 describe('문서 작성 포인트 지급 회귀 (D2)', () => {
   beforeEach(() => onDocumentCreated.mockClear());
 
-  it('게시판 금액 0 → 훅이 지급액 0 으로 호출되거나 호출되지 않는다(지급 없음)', async () => {
-    await create(0);
-    const paid = onDocumentCreated.mock.calls.filter((c) => (c[1] as { pointPerDocument: number }).pointPerDocument !== 0);
-    expect(paid).toHaveLength(0);
-  });
-
-  it('게시판 금액 NULL → 지급 없음(0 과 같은 결과)', async () => {
-    await create(null);
-    const paid = onDocumentCreated.mock.calls.filter((c) => (c[1] as { pointPerDocument: number }).pointPerDocument !== 0);
-    expect(paid).toHaveLength(0);
-  });
-
-  it('게시판 금액 5 → 작성자에게 5 지급 호출', async () => {
-    await create(5);
+  // M4: 금액 해석(게시판 값 → NULL 이면 사이트 기본값)은 훅으로 옮겼다. 호출부는 게시판 행을 넘긴다.
+  it.each([0, null, 5, -3])('게시판 금액 %s → 작성자와 게시판 행을 훅에 넘긴다', async (v) => {
+    await create(v);
     expect(onDocumentCreated).toHaveBeenCalledTimes(1);
-    expect(onDocumentCreated.mock.calls[0]?.[1]).toMatchObject({ authorId: 5, boardId: 7, pointPerDocument: 5 });
-  });
-
-  it('게시판 금액 -3 → 차감 호출 금액 -3', async () => {
-    await create(-3);
-    expect(onDocumentCreated.mock.calls[0]?.[1]).toMatchObject({ pointPerDocument: -3 });
+    expect(onDocumentCreated.mock.calls[0]?.[1]).toMatchObject({
+      documentId: 1,
+      authorId: 5,
+      board: { id: 7, pointPerDocument: v },
+    });
   });
 });

@@ -7,6 +7,15 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onCommentCreated: vi.fn(),
+  onContentDeleted: vi.fn(),
+  onVoteCast: vi.fn(),
+  onVoteRemoved: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
+
 // ---------------------------------------------------------------------------
 // createComment
 // ---------------------------------------------------------------------------
@@ -61,6 +70,11 @@ describe('createComment', () => {
     expect(updateArg.where.id).toBe(10);
     expect(updateArg.data.commentCount).toEqual({ increment: 1 });
     expect(result.id).toBe(1);
+    expect(points.onCommentCreated).toHaveBeenCalledWith(
+      mockPrisma,
+      expect.objectContaining({ authorId: expect.any(Number), board: expect.objectContaining({ id: 7 }) }),
+      expect.anything(),
+    );
   });
 
   it('B-502: 권한 거부 — guest (groupSrl=0) 가 write_comment=[1] 게시판에서 댓글 작성 시 throw', async () => {
@@ -173,6 +187,11 @@ describe('deleteComment', () => {
     };
     expect(docArg.where.id).toBe(10);
     expect(docArg.data.commentCount).toEqual({ decrement: 1 });
+    expect(points.onContentDeleted).toHaveBeenCalledWith(
+      mockPrisma,
+      { kind: 'COMMENT', ids: [100] },
+      expect.anything(),
+    );
   });
 
   it('B-505: 타인 작성 + non-admin → throw, 트랜잭션 미실행', async () => {

@@ -10,6 +10,7 @@
  */
 import { z } from 'zod';
 import type { PrismaClient, DocumentVote } from '@prisma/client';
+import { pointHooks } from '@rhymix-ts/point';
 
 // ---------------------------------------------------------------------------
 // 스키마 / 타입
@@ -48,11 +49,14 @@ export async function voteDocument(
   const parsed = VoteDocumentSchema.parse(input);
 
   return ctx.prisma.$transaction(async (tx) => {
-    // 문서 존재 확인 + 현재 카운트 조회
-    await (tx as unknown as PrismaClient).document.findUniqueOrThrow({
+    // 문서 존재 확인 + 포인트 지급에 쓰는 작성자·게시판·작성 시각
+    const doc = await (tx as unknown as PrismaClient).document.findUniqueOrThrow({
       where: { id: parsed.documentId },
-      select: { id: true, votedCount: true, blamedCount: true },
+      select: { id: true, authorId: true, regdate: true, board: true },
     });
+    const isUp = parsed.voteType === 'UP';
+    // voterId 는 회원 번호의 문자열. 회원이 아니면 포인트를 다루지 않는다.
+    const voterId = Number(parsed.voterId);
 
     // 기존 vote 조회
     const existing = await (tx as unknown as PrismaClient).documentVote.findUnique({
@@ -70,6 +74,7 @@ export async function voteDocument(
       await (tx as unknown as PrismaClient).documentVote.delete({
         where: { id: existing.id },
       });
+      await pointHooks.onVoteRemoved(ctx.prisma, { target: 'document', voteId: existing.id, isUp }, tx);
 
       const countUpdate = buildCountUpdate(parsed.voteType, 'decrement');
       const updated = await (tx as unknown as PrismaClient).document.update({
@@ -94,6 +99,18 @@ export async function voteDocument(
           point,
         },
       });
+      // SPEC-LEGACY-PARITY-002 REQ-MEMB-012: 추천한 사람·글쓴이 포인트
+      if (Number.isInteger(voterId)) {
+        await pointHooks.onVoteCast(ctx.prisma, {
+          target: 'document',
+          voteId: created.id,
+          voterId,
+          authorId: doc.authorId,
+          isUp,
+          board: doc.board,
+          targetCreatedAt: doc.regdate,
+        }, tx);
+      }
 
       const countUpdate = buildCountUpdate(parsed.voteType, 'increment');
       const updated = await (tx as unknown as PrismaClient).document.update({

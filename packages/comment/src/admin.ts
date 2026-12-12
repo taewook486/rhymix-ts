@@ -10,6 +10,7 @@
  *             fan_in >= 2 (admin tRPC, future bulk moderation tools).
  * @MX:SPEC: SPEC-ADMIN-002 REQ-ADMIN2-075, REQ-ADMIN2-076
  */
+import { pointHooks } from '@rhymix-ts/point';
 import type { PrismaClient, Comment } from '@prisma/client';
 import { BoardPermissionDeniedError } from '@rhymix-ts/document';
 
@@ -181,6 +182,7 @@ export async function bulkDeleteComments(
         await txClient.comment.delete({
           where: { id: commentId },
         });
+        await pointHooks.onContentDeleted(ctx.prisma, { kind: 'COMMENT', ids: [commentId] }, tx);
 
         // AdminLog 기록
         const log = await txClient.adminLog.create({

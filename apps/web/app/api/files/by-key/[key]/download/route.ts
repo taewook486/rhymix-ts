@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
 import { getStorage } from '@rhymix-ts/file';
+import { pointHooks } from '@rhymix-ts/point';
 import { canReadAttachment, getAccessSession } from '@/app/api/files/_lib/can-read-attachment';
 
 /** 이미지 변형 파일 키: `{storageKey}.{variant}.webp` (packages/file/src/image-pipeline.ts) */
@@ -32,8 +33,24 @@ export async function GET(
 
   // 첨부 파일의 키이면 [id] 라우트와 같은 규칙으로 판정한다. 거부는 존재 노출 없이 404.
   const attachment = await findAttachmentByKey(storageKey);
-  if (attachment && !(await canReadAttachment(attachment, await getAccessSession()))) {
+  const session = attachment ? await getAccessSession() : null;
+  if (attachment && !(await canReadAttachment(attachment, session))) {
     return NextResponse.json({ error: 'File not found' }, { status: 404 });
+  }
+
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-012·015: 원본 키만 지급·차감·제한. 이미지 축소본 키는 제외.
+  if (attachment && attachment.storageKey === storageKey) {
+    const point = await pointHooks.onFileDownload(prisma, {
+      downloaderId: session?.user.id ?? null,
+      isAdmin: session?.user.isAdmin ?? false,
+      attachment,
+    });
+    if (!point.allowed) {
+      return NextResponse.json(
+        { error: '포인트가 부족합니다', shortfall: point.shortfall },
+        { status: 403 },
+      );
+    }
   }
 
   const storage = getStorage();

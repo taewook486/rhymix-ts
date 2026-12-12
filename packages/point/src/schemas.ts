@@ -77,11 +77,39 @@ export const PointSiteConfigSchema = z.object({
 
 export type PointSiteConfig = z.infer<typeof PointSiteConfigSchema>;
 
+// Prisma enum PointSourceType 과 같은 목록이어야 한다. `*_REVOKE` 는 회수 행(지급 행은 지우지 않는다).
+export const POINT_SOURCE_TYPES = [
+  'DOCUMENT',
+  'COMMENT',
+  'VOTE',
+  'DOWNLOAD',
+  'FILE_UPLOAD',
+  'SIGNUP',
+  'MANUAL',
+  'SYSTEM',
+  'PURCHASE',
+  'REFERRAL',
+  'LOGIN',
+  'READ',
+  'READ_AUTHOR',
+  'DOWNLOAD_AUTHOR',
+  'COMMENT_VOTE',
+  'COMMENT_BLAME',
+  'DOCUMENT_REVOKE',
+  'COMMENT_REVOKE',
+  'FILE_UPLOAD_REVOKE',
+  'VOTE_REVOKE',
+  'COMMENT_VOTE_REVOKE',
+  'COMMENT_BLAME_REVOKE',
+] as const;
+
+export type PointSourceTypeValue = (typeof POINT_SOURCE_TYPES)[number];
+
 export const PointAddInputSchema = z.object({
   memberId: z.number().int().positive(),
   amount: z.number().int(),
   reason: z.string().max(200),
-  sourceType: z.enum(['DOCUMENT','COMMENT','VOTE','DOWNLOAD','FILE_UPLOAD','SIGNUP','MANUAL','SYSTEM','PURCHASE','REFERRAL']),
+  sourceType: z.enum(POINT_SOURCE_TYPES),
   sourceId: z.number().int().positive().optional(),
   boardId: z.number().int().positive().optional(),
 });
@@ -92,7 +120,7 @@ export const PointHistoryQuerySchema = z.object({
   memberId: z.number().int().positive(),
   cursor: z.string().optional(),
   limit: z.number().int().min(1).max(100).default(20),
-  sourceType: z.enum(['DOCUMENT','COMMENT','VOTE','DOWNLOAD','FILE_UPLOAD','SIGNUP','MANUAL','SYSTEM','PURCHASE','REFERRAL']).optional(),
+  sourceType: z.enum(POINT_SOURCE_TYPES).optional(),
 });
 
 export type PointHistoryQuery = z.infer<typeof PointHistoryQuerySchema>;

@@ -277,21 +277,33 @@ describe('PointService', () => {
     });
   });
 
-  describe('getLevel', () => {
-    it('should return stub level 1 with default values', async () => {
-      // Given: any member
-      prisma.user.findUnique = vi.fn().mockResolvedValue(makeUser({ id: 1 }));
+  describe('getLevel (REQ-MEMB-011, AC-MEMB-011)', () => {
+    const levelOf = async (balance: number, config: Record<string, unknown>) => {
+      prisma.user.findUnique = vi.fn().mockResolvedValue(makeUser({ id: 1, pointBalance: balance }));
+      (prisma as unknown as { sitePointConfig: { findUnique: unknown } }).sitePointConfig = {
+        findUnique: vi.fn().mockResolvedValue({ id: 1, ...config }),
+      };
+      return (await service.getLevel(1)).level;
+    };
+    const steps = { maxLevel: 3, levelSteps: [0, 100, 500] };
 
-      // When: getLevel
-      const result = await service.getLevel(1);
+    it.each([
+      [0, 1],
+      [99, 1],
+      [100, 2],
+      [499, 2],
+      [500, 3],
+      [600, 3],
+    ])('잔액 %i → 레벨 %i', async (balance, level) => {
+      expect(await levelOf(balance, steps)).toBe(level);
+    });
 
-      // Then: returns level 1 stub
-      expect(result).toEqual({
-        level: 1,
-        name: 'default',
-        iconUrl: null,
-        threshold: 0,
-      });
+    it('최대 레벨을 2 로 바꾸면 잔액 600 은 레벨 2', async () => {
+      expect(await levelOf(600, { ...steps, maxLevel: 2 })).toBe(2);
+    });
+
+    it('기준점이 비어 있으면 언제나 레벨 1', async () => {
+      expect(await levelOf(100_000, { maxLevel: 30, levelSteps: [] })).toBe(1);
     });
   });
 });

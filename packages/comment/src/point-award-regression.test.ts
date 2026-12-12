@@ -11,9 +11,11 @@ vi.mock('@rhymix-ts/point', async (importOriginal) => {
   return { ...actual, pointHooks: { ...actual.pointHooks, onCommentCreated: (...a: unknown[]) => onCommentCreated(...a) } };
 });
 
+const DOC_CREATED = new Date('2026-12-01T00:00:00Z');
+
 async function create(pointPerComment: number | null) {
   const { createComment } = await import('./service.js');
-  const fakeDoc = { id: 10, boardId: 7, commentCount: 0, board: { id: 7, permissions: {}, pointPerComment } };
+  const fakeDoc = { id: 10, boardId: 7, commentCount: 0, regdate: DOC_CREATED, board: { id: 7, permissions: {}, pointPerComment } };
   const mockTx = {
     comment: { create: vi.fn().mockResolvedValue({ id: 1, documentId: 10 }) },
     document: { update: vi.fn().mockResolvedValue(fakeDoc) },
@@ -36,15 +38,15 @@ vi.setConfig({ testTimeout: 240_000 });
 describe('댓글 작성 포인트 지급 회귀 (D2)', () => {
   beforeEach(() => onCommentCreated.mockClear());
 
-  it.each([0, null])('게시판 금액 %s → 지급 없음', async (v) => {
+  // M4: 금액 해석과 일수 제한은 훅으로 옮겼다. 호출부는 게시판 행과 부모 문서 작성 시각을 넘긴다.
+  it.each([0, null, 3])('게시판 금액 %s → 게시판 행과 문서 작성 시각을 훅에 넘긴다', async (v) => {
     await create(v);
-    const paid = onCommentCreated.mock.calls.filter((c) => (c[1] as { pointPerComment: number }).pointPerComment !== 0);
-    expect(paid).toHaveLength(0);
-  });
-
-  it('게시판 금액 3 → 작성자에게 3 지급 호출', async () => {
-    await create(3);
     expect(onCommentCreated).toHaveBeenCalledTimes(1);
-    expect(onCommentCreated.mock.calls[0]?.[1]).toMatchObject({ authorId: 5, boardId: 7, pointPerComment: 3 });
+    expect(onCommentCreated.mock.calls[0]?.[1]).toMatchObject({
+      commentId: 1,
+      authorId: 5,
+      board: { id: 7, pointPerComment: v },
+      documentCreatedAt: DOC_CREATED,
+    });
   });
 });

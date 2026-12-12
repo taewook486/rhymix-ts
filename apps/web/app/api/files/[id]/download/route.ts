@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db/prisma';
 import { getStorage } from '@rhymix-ts/file';
+import { pointHooks } from '@rhymix-ts/point';
 import { canReadAttachment, getAccessSession } from '@/app/api/files/_lib/can-read-attachment';
 
 /** 허용되는 이미지 변형. 그 외 값은 저장소 키를 만드는 데 쓰지 않는다. */
@@ -34,8 +35,24 @@ export async function GET(
   }
 
   // 글 보기 화면과 같은 규칙. 거부는 없는 파일과 구분되지 않도록 같은 404.
-  if (!(await canReadAttachment(attachment, await getAccessSession()))) {
+  const session = await getAccessSession();
+  if (!(await canReadAttachment(attachment, session))) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-012·015: 원본 다운로드만 지급·차감·제한. 이미지 축소본은 제외.
+  if (variant === 'original') {
+    const point = await pointHooks.onFileDownload(prisma, {
+      downloaderId: session?.user.id ?? null,
+      isAdmin: session?.user.isAdmin ?? false,
+      attachment,
+    });
+    if (!point.allowed) {
+      return NextResponse.json(
+        { error: '포인트가 부족합니다', shortfall: point.shortfall },
+        { status: 403 },
+      );
+    }
   }
 
   const storage = getStorage();

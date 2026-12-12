@@ -25,6 +25,7 @@
  */
 
 import type { PrismaClient } from '@rhymix-ts/db';
+import { pointHooks } from '@rhymix-ts/point';
 
 import { hashPassword, verifyPassword } from './password';
 // SPEC-CAPTCHA-001 REQ-CAPTCHA-004: Turnstile verification
@@ -378,6 +379,17 @@ export async function login(
       } as never,
     });
   });
+
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-012: 로그인 포인트(사이트 시간대 하루 1번).
+  // 지급 실패가 로그인을 막지 않는다.
+  try {
+    await pointHooks.onLogin(ctx.prisma as never, {
+      memberId: user.id,
+      timeZone: ctx.config.siteTimezone,
+    });
+  } catch (err) {
+    console.error('[login] point award failed:', err);
+  }
 
   // REQ-AUTH-032: 비밀번호 갱신 주기 초과 여부 계산.
   // rehash 시에는 passwordChangedAt이 방금 갱신되었으므로 강제 변경 불필요.

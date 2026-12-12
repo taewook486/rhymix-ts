@@ -12,6 +12,7 @@ import { notFound } from 'next/navigation';
 import type { PrismaClient } from '@prisma/client';
 import type { ModuleRoutePageProps } from '@rhymix-ts/core/modules';
 import { getDocument, getAdjacentDocuments } from '@rhymix-ts/document';
+import { pointHooks } from '@rhymix-ts/point';
 import { resolveDocumentAccess, type DocumentAccessBoard } from '../document-access';
 import { listComments } from '@rhymix-ts/comment';
 import { listAttachments } from '@rhymix-ts/file';
@@ -121,6 +122,34 @@ export async function BoardViewPage(props: BoardViewPageProps): Promise<React.Re
   const createdDateStr = regdate instanceof Date
     ? regdate.toLocaleDateString('ko-KR')
     : String(regdate ?? '');
+
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-012·015: 읽기 포인트와 부족 시 제한.
+  // 열람 권한을 통과한 글에만 적용한다(거부된 화면은 지급·차감하지 않는다).
+  if (canViewSecret) {
+    const point = await pointHooks.onDocumentRead(prisma, {
+      readerId: session?.user.id ?? null,
+      isAdmin: session?.user.isAdmin ?? false,
+      document: {
+        id: doc.id,
+        authorId: doc.authorId,
+        createdAt: (doc as unknown as { regdate?: Date }).regdate,
+        isNotice: (doc as unknown as { isNotice?: boolean }).isNotice ?? false,
+      },
+      board,
+    });
+    if (!point.allowed) {
+      return (
+        <div className="max-w-3xl mx-auto p-4">
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+            <p className="text-yellow-800 font-medium">포인트가 부족합니다</p>
+            <p className="text-yellow-600 text-sm mt-2">
+              이 글을 읽으려면 {point.shortfall}점이 더 필요합니다.
+            </p>
+          </div>
+        </div>
+      );
+    }
+  }
 
   // 비밀글 접근 거부 메시지 (REQ-BUI-006)
   if (!canViewSecret) {

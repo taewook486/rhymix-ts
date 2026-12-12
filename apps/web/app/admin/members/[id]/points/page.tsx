@@ -7,6 +7,7 @@
 import { notFound } from 'next/navigation';
 import { prisma } from '@rhymix-ts/db';
 import { PointService, getSitePointConfig } from '@rhymix-ts/point';
+import { getPointName } from '@/lib/admin/point-name';
 import { PointAdjustForm } from './PointAdjustForm';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +27,7 @@ export default async function MemberPointsPage({ params }: PageProps) {
   });
   if (!member) notFound();
 
+  const pointName = await getPointName();
   const svc = new PointService(prisma);
   const { items: history } = await svc.getHistory({ memberId, limit: 50 });
 
@@ -35,7 +37,9 @@ export default async function MemberPointsPage({ params }: PageProps) {
 
       <div className="rounded-lg border p-4">
         <p className="text-sm text-muted-foreground">현재 잔액</p>
-        <p className="text-3xl font-bold">{member.pointBalance.toLocaleString()} P</p>
+        <p className="text-3xl font-bold">
+          {member.pointBalance.toLocaleString()} {pointName}
+        </p>
       </div>
 
       <PointAdjustForm memberId={member.id} />

@@ -4,7 +4,13 @@
  * Cross-board document management tests.
  * TDD RED-GREEN-REFACTOR cycle.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onContentDeleted: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
 import {
   listDocumentsAcrossAllBoards,
   bulkUpdateDocuments,
@@ -309,6 +315,18 @@ describe('bulkUpdateDocuments', () => {
     expect(result.success).toBe(2);
     expect(result.failed).toBe(0);
     expect(result.adminLogIds).toHaveLength(2);
+  });
+
+  it.each(['delete', 'trash'] as const)('REQ-MEMB-014: %s 는 글마다 회수 훅을 부른다', async (action) => {
+    points.onContentDeleted.mockClear();
+    await bulkUpdateDocuments(
+      { documentIds: [1, 2], action, actor: { userId: 1, userGroupSrl: 1, isAdmin: true } },
+      { prisma: mockPrisma },
+    );
+    expect(points.onContentDeleted.mock.calls.map((c) => c[1])).toEqual([
+      { kind: 'DOCUMENT', ids: [1] },
+      { kind: 'DOCUMENT', ids: [2] },
+    ]);
   });
 
   it('should move multiple documents to trash', async () => {

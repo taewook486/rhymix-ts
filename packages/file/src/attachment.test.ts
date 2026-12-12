@@ -6,6 +6,13 @@
  * REQ-CONTENT-030~034: file upload lifecycle.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onFileUploaded: vi.fn(),
+  onContentDeleted: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
 import {
   requestUpload,
   completeUpload,
@@ -199,6 +206,11 @@ describe('completeUpload', () => {
 
     expect(result).toBeTruthy();
     expect(result.storageKey).toBe(key);
+    expect(points.onFileUploaded).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({ id: 10, memberId: '42' }),
+      expect.anything(),
+    );
   });
 
   // A-5: token 위변조 → InvalidUploadTokenError
@@ -323,6 +335,7 @@ describe('deleteAttachment', () => {
       { prisma: prisma as never, storage },
     );
     expect(result.attachmentId).toBe(10);
+    expect(points.onContentDeleted).toHaveBeenCalledWith(prisma, { kind: 'FILE_UPLOAD', ids: [10] });
   });
 
   // A-11: 타인 비admin → AttachmentOwnershipError

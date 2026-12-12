@@ -6,6 +6,13 @@
  * REQ-FILE-092: 85%+ 커버리지 달성.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onFileUploaded: vi.fn(),
+  onContentDeleted: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
 import { InMemoryStorage } from './storage/memory';
 import type { FileAttachment } from '@prisma/client';
 import { AttachmentOwnershipError } from './attachment';
