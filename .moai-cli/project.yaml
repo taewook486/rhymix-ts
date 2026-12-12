@@ -1,0 +1,145 @@
+{
+  "schema_version": 2,
+  "project_id": "rhymix-ts",
+  "purpose": "rhymix(PHP) 를 현대적인 언어(타입스크립트)로 변환",
+  "tools": [
+    "typescript",
+    "javascript",
+    "node",
+    "pnpm"
+  ],
+  "development_methods": [
+    "TDD"
+  ],
+  "hosts": [
+    "claude"
+  ],
+  "decisions": [
+    {
+      "id": "purpose",
+      "topic": "purpose",
+      "value": "rhymix(PHP) 를 현대적인 언어(타입스크립트)로 변환",
+      "source": "user",
+      "scope": "project"
+    },
+    {
+      "id": "test_command",
+      "topic": "test_command",
+      "value": "pnpm test (package.json)",
+      "source": "repo",
+      "scope": "project"
+    },
+    {
+      "id": "build_command",
+      "topic": "build_command",
+      "value": "pnpm run build (package.json)",
+      "source": "repo",
+      "scope": "project"
+    },
+    {
+      "id": "run_check",
+      "topic": "run_check",
+      "value": "pnpm run test:e2e (package.json)",
+      "source": "repo",
+      "scope": "project"
+    },
+    {
+      "id": "protected",
+      "topic": "protected",
+      "value": "secret and key files are never changed or committed",
+      "source": "default",
+      "scope": "project"
+    },
+    {
+      "id": "review_blocks",
+      "topic": "review_blocks",
+      "value": "a secret in code or logs; a change without a test; a change outside the task's scope",
+      "source": "default",
+      "scope": "project"
+    },
+    {
+      "id": "autonomy",
+      "topic": "autonomy",
+      "value": "reads, tests and edits inside the task's scope run without asking; anything hard to undo, or touches money, secrets or deletion, is asked first",
+      "source": "default",
+      "scope": "project"
+    },
+    {
+      "id": "done",
+      "topic": "done",
+      "value": "the project's own tests pass",
+      "source": "default",
+      "scope": "project"
+    }
+  ],
+  "detected": {
+    "project_kind": "existing",
+    "manifests": [
+      "apps/web/package.json",
+      "apps/web/tsconfig.json",
+      "package.json",
+      "packages/admin/package.json",
+      "packages/admin/tsconfig.json",
+      "packages/auth/package.json",
+      "packages/auth/tsconfig.json",
+      "packages/board/package.json",
+      "packages/board/tsconfig.json",
+      "packages/comment/package.json",
+      "packages/comment/tsconfig.json",
+      "packages/core/package.json",
+      "packages/core/tsconfig.json",
+      "packages/db/package.json",
+      "packages/db/tsconfig.json",
+      "packages/document/package.json",
+      "packages/document/tsconfig.json",
+      "packages/file/package.json",
+      "packages/file/tsconfig.json",
+      "packages/message/package.json",
+      "packages/message/tsconfig.json",
+      "packages/notification/package.json",
+      "packages/notification/tsconfig.json",
+      "packages/page/package.json",
+      "packages/page/tsconfig.json",
+      "packages/point/package.json",
+      "packages/point/tsconfig.json",
+      "packages/poll/package.json",
+      "packages/poll/tsconfig.json",
+      "packages/spam/package.json",
+      "packages/spam/tsconfig.json",
+      "packages/tag/package.json",
+      "packages/tag/tsconfig.json",
+      "packages/test-utils/package.json",
+      "packages/test-utils/tsconfig.json",
+      "packages/ui/package.json",
+      "packages/ui/tsconfig.json",
+      "themes/default/package.json",
+      "themes/default/tsconfig.json",
+      "themes/tsconfig.json"
+    ],
+    "languages": [
+      "javascript",
+      "typescript"
+    ],
+    "lsp": [
+      "typescript-language-server"
+    ],
+    "mcp_servers": [],
+    "databases": []
+  },
+  "language": {
+    "commit_messages": "ko",
+    "documents": "ko",
+    "instruction_files": "en",
+    "user_chat": "ko"
+  },
+  "versioning": {
+    "scheme": "semver"
+  },
+  "work_flow": {
+    "flow": "github-flow",
+    "integration_branch": "main"
+  },
+  "lane_run": {
+    "default": "single"
+  }
+}

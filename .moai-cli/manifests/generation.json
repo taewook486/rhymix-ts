@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "generator_version": "4.2650.0",
+  "template_version": "rc1",
+  "project_id": "rhymix-ts",
+  "profile_sha256": "sha256:79f60e7d6c1f874a09a5dd6d33251a9d564af6ffd3a6c60a0f4061d292efb506",
+  "interview_revision": null,
+  "workflow_id": "project",
+  "workflow_reference": ".moai-cli/workflows/project/",
+  "source_kind": "generated",
+  "sources": [],
+  "canonical_sha256": null,
+  "projections": [
+    "claude"
+  ],
+  "owned_files": [
+    {
+      "path": "REVIEW.md",
+      "section_id": "moai-review",
+      "baseline_sha256": "sha256:4b76081fcf5c0cd705c3e23f65b16ec43ded2ffa5191a8b83e7ed061b94a6086"
+    },
+    {
+      "path": ".gitignore",
+      "section_id": "moai-local",
+      "baseline_sha256": "sha256:e8cfee6bd05eb9c8aa7bf278d06e9c0b97e9dfa1b09ca80929b92d5cb1faf342",
+      "kind": "agents:ignore-state"
+    }
+  ],
+  "created_once": [],
+  "activation_status": "pending-validation"
+}
