@@ -62,10 +62,13 @@ else
         agent-*) EFFORT='--effort high ' ;;
         *) EFFORT='' ;;
     esac
+    # Put moai v4 first on PATH in the pane: the project's hooks and the
+    # session's shell call plain 'moai', and /usr/local/bin/moai is Go v3.
+    tmux send-keys -t "=$S:" "export PATH=\"\$HOME/.moai/path:\$PATH\"" C-m
     if [ -n "$M" ]; then
-        tmux send-keys -t "=$S:" "$MOAI cc -n '$S' $EFFORT--model '$M'" C-m
+        tmux send-keys -t "=$S:" "moai cc -n '$S' $EFFORT--model '$M'" C-m
     else
-        tmux send-keys -t "=$S:" "$MOAI cc -n '$S' $EFFORT" C-m
+        tmux send-keys -t "=$S:" "moai cc -n '$S' $EFFORT" C-m
     fi
 fi
 
