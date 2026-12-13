@@ -237,8 +237,18 @@ const UpdateFeatureSettingsSchema = z.object({
   exposeInMemberSearch: z.boolean().default(true),
   // SPEC-MESSAGE-001 REQ-MSG-005: 쪽지 시스템 활성화/비활성화
   allowMessages: z.boolean().default(true),
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-010: 방문자 회원 메뉴 7종 토글
+  scrappedDocuments: z.boolean().default(true),
+  savedDocuments: z.boolean().default(true),
+  myDocuments: z.boolean().default(true),
+  myComments: z.boolean().default(true),
+  activeLogins: z.boolean().default(true),
+  authLog: z.boolean().default(true),
+  nicknameLog: z.boolean().default(true),
 })
 
+// @cc:careful 라우터 입력 스키마는 빠진 키를 true 로 채운다. 기능 설정 키를 추가하면 여기와 폼에도
+// 모두 넣어야 한다. 하나라도 빠뜨리면 저장할 때마다 그 토글이 조용히 켜진다.
 export async function updateFeatureSettingsAction(
   _prev: ActionState | null,
   formData: FormData,
@@ -248,6 +258,13 @@ export async function updateFeatureSettingsAction(
     allowSignature: formData.get('allowSignature') === 'on',
     exposeInMemberSearch: formData.get('exposeInMemberSearch') === 'on',
     allowMessages: formData.get('allowMessages') === 'on',
+    scrappedDocuments: formData.get('scrappedDocuments') === 'on',
+    savedDocuments: formData.get('savedDocuments') === 'on',
+    myDocuments: formData.get('myDocuments') === 'on',
+    myComments: formData.get('myComments') === 'on',
+    activeLogins: formData.get('activeLogins') === 'on',
+    authLog: formData.get('authLog') === 'on',
+    nicknameLog: formData.get('nicknameLog') === 'on',
   })
   if (!parsed.success) {
     return { fieldErrors: parsed.error.flatten().fieldErrors }

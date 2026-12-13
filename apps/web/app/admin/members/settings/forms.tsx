@@ -596,6 +596,17 @@ export function DesignSettingsForm({
   );
 }
 
+/** 방문자 회원 메뉴 7종 — SPEC-LEGACY-PARITY-002 REQ-MEMB-010. name 은 설정 키와 같다. */
+const MEMBER_MENU_TOGGLES = [
+  ['scrappedDocuments', '스크랩'],
+  ['savedDocuments', '저장함'],
+  ['myDocuments', '작성 글'],
+  ['myComments', '작성 댓글'],
+  ['activeLogins', '자동 로그인 관리'],
+  ['authLog', '본인 인증 로그'],
+  ['nicknameLog', '닉네임 변경 기록'],
+] as const;
+
 export function FeatureSettingsForm({
   initial,
 }: {
@@ -604,6 +615,13 @@ export function FeatureSettingsForm({
     allowSignature: boolean;
     exposeInMemberSearch: boolean;
     allowMessages: boolean;
+    scrappedDocuments: boolean;
+    savedDocuments: boolean;
+    myDocuments: boolean;
+    myComments: boolean;
+    activeLogins: boolean;
+    authLog: boolean;
+    nicknameLog: boolean;
   };
 }) {
   const [state, formAction, isPending] = useActionState(
@@ -666,6 +684,19 @@ export function FeatureSettingsForm({
           <span className="text-sm font-medium">쪽지 시스템 사용</span>
         </label>
       </div>
+
+      <fieldset className="border border-zinc-200 rounded p-4 space-y-3">
+        <legend className="text-sm font-medium px-1">방문자 회원 메뉴</legend>
+
+        {MEMBER_MENU_TOGGLES.map(([key, label]) => (
+          <div key={key} className="flex items-center gap-4">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name={key} defaultChecked={initial[key]} className="rounded" />
+              <span className="text-sm font-medium">{label}</span>
+            </label>
+          </div>
+        ))}
+      </fieldset>
 
       <div className="pt-4">
         <button
