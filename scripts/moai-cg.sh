@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# moai-cg.sh - prepare a tmux session and launch 'moai cg' inside it.
+# moai-cg.sh - prepare a tmux session and launch 'moai cc' (v4) inside it.
 #
 # Called by start-moai-cg.ps1. The logic lives in this file (rather than as an
 # inline bash string in the .ps1) because a complex one-liner does not survive
@@ -9,14 +9,19 @@
 #
 # Usage: bash moai-cg.sh [session-name] [model]
 #   model: optional alias or ID (opus, opus[1m], sonnet, haiku, claude-...).
-#   Passed as ANTHROPIC_MODEL to this session's Claude process only; it takes
-#   precedence over the "model" key in the settings files. Empty = settings.
+#   Passed as 'moai cc --model'. Empty = moai cc's default (opus).
 
 set -u
 
 S="${1:-moai}"
 M="${2:-}"
 PROJECT_DIR=/mnt/d/project/rhymix-ts
+MOAI="$HOME/.moai/path/moai"
+
+if [ ! -x "$MOAI" ]; then
+    echo "moai-cg.sh: moai v4 not found at $MOAI (run the install.sh installer)" >&2
+    exit 1
+fi
 
 # Session name: letters, digits, underscore and hyphen only.
 # Same rule as the ValidatePattern on the .ps1 side.
@@ -37,7 +42,7 @@ fi
 # '=name' targets exactly that session; a bare '-t moai' would also match
 # prefixes such as moai2.
 if tmux has-session -t "=$S" 2>/dev/null; then
-    echo "tmux session $S already exists - attaching only, moai cg not sent"
+    echo "tmux session $S already exists - attaching only, moai cc not sent"
     if [ -n "$M" ]; then
         echo "model $M ignored for an existing session - use /model inside it"
     fi
@@ -46,12 +51,13 @@ else
         echo "moai-cg.sh: tmux new-session failed for session $S" >&2
         exit 1
     fi
-    # Prefix form sets the variable for this one command only, so it does not
-    # land in the tmux session environment that GLM teammate panes inherit.
+    # moai v4 has no 'cg'; 'cc -n' names the Claude session after the tmux
+    # session, so peers address it by that name without a /rename.
+    # Absolute path: the Go v3 moai in /usr/local/bin may still be first on PATH.
     if [ -n "$M" ]; then
-        tmux send-keys -t "=$S:" "ANTHROPIC_MODEL='$M' moai cg" C-m
+        tmux send-keys -t "=$S:" "$MOAI cc -n '$S' --model '$M'" C-m
     else
-        tmux send-keys -t "=$S:" 'moai cg' C-m
+        tmux send-keys -t "=$S:" "$MOAI cc -n '$S'" C-m
     fi
 fi
 

@@ -3,20 +3,21 @@
 #   cd D:\project\rhymix-ts\
 #   wsl -l -v
 #   tmux new -s moai
-#   moai cg   (tmux 세션 안에서 입력)
+#   ~/.moai/path/moai cc -n moai   (tmux 세션 안에서 입력, moai v4)
 #
 # 사용법 (PowerShell):
 #   .\start-moai-cg.ps1                  (세션 이름 기본값 moai)
 #   .\start-moai-cg.ps1 -Session moai2   (다른 이름으로 새 세션)
 #   .\start-moai-cg.ps1 -Session moai2 -Model sonnet   (리더 모델 지정)
-#   -Model 을 빼면 설정 파일의 model(.claude/settings.local.json)을 쓴다.
-#   값은 ANTHROPIC_MODEL 로 그 세션의 Claude 프로세스에만 넘어가며 설정 파일보다 우선한다.
+#   .\start-moai-cg.ps1 -Session moai3 -Model haiku   (리더 모델 지정)
+#   값은 'moai cc --model' 로 넘어간다. -Model 을 빼면 moai cc 기본값(opus)을 쓴다.
+#   Claude 세션 이름은 tmux 세션 이름과 같게 붙는다(-n). 따로 /rename 할 필요 없다.
 #   예: opus, opus[1m], sonnet, haiku, claude-sonnet-5-5
 # 실행 정책에 막히면:
 #   powershell -ExecutionPolicy Bypass -File .\start-moai-cg.ps1 -Session moai2
 #
-# 같은 이름의 세션이 이미 있으면 'moai cg' 를 보내지 않고 attach 만 한다.
-# (예전에는 기존 세션의 활성 창에 'moai cg' + Enter 가 그대로 입력됐다)
+# 같은 이름의 세션이 이미 있으면 'moai cc' 를 보내지 않고 attach 만 한다.
+# (예전에는 기존 세션의 활성 창에 실행 명령 + Enter 가 그대로 입력됐다)
 
 param(
     # tmux 세션 이름 규칙(. 과 : 금지)보다 좁게 영문·숫자·_·- 만 허용한다.
@@ -37,7 +38,7 @@ Set-Location 'D:\project\rhymix-ts'
 # 2. WSL 배포판 목록
 wsl -l -v
 
-# 3. tmux 세션 준비 + 'moai cg' 실행 -> attach
+# 3. tmux 세션 준비 + 'moai cc' 실행 -> attach
 #    실제 로직은 scripts/moai-cg.sh 안에 있다.
 #    예전에는 이 자리에서 bash 한 줄을 문자열로 만들어 wsl.exe 에 넘겼는데,
 #    PowerShell 5.1 -> wsl.exe 인수 전달 구간에서 그 문자열이 온전히 전달되지
