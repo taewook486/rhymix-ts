@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "generation": "moai",
+  "created_by": "moai-cli 4.2650.0 go-state-apply",
+  "go_backup": ".moai-backup"
+}
