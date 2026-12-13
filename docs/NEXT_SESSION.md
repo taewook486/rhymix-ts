@@ -1,8 +1,8 @@
 # 다음 세션 시작점 (paste-ready resume message)
 
 > 다른 컴퓨터에서 이어서 작업할 때 이 문서 내용을 그대로 붙여넣으세요.
-> 갱신: 2026-12-12 저녁 (002 M2·M3·M3후속 커밋, M4 미완료 WIP 브랜치 `WT-002-m4-wip` d827b63)
-> source_session_id: 0c4189b8-c2c8-4235-83ad-34792a6403a4
+> 갱신: 2026-12-13 (moai v4 이전 완료, 세션 구성을 리더 1 + 레인 2 로 변경, M4 WIP 를 레인 worktree 브랜치 `WT-point-engine` 으로 이전)
+> 이전 갱신: 2026-12-12 저녁 (002 M2·M3·M3후속 커밋)
 
 ## 붙여넣을 메시지
 
@@ -11,15 +11,14 @@
 
 ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M4(포인트 엔진) 마무리 → M5~M8.
 applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-stale-git-index-lock.md, feedback-destructive-ui-check-on-seed-only.md, feedback-use-peer-sessions-actively.md
-source_session_id: 0c4189b8-c2c8-4235-83ad-34792a6403a4
 
 전제 검증:
-1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0 (main = 0c6475e 이후 문서 커밋)
-2) git log origin/WT-002-m4-wip -1 --format=%h → d827b63 (M4 미커밋 44파일. 이 PC 는 작업 트리에 그대로, 다른 PC 는 git checkout origin/WT-002-m4-wip -- . 후 git reset)
+1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0
+2) git log origin/WT-point-engine -1 --format=%h → 59d252e (M4 검증 전 WIP. 레인 worktree: git worktree add .claude/worktrees/lgp-002-m4 WT-point-engine)
 3) docker start rhymix-ts-db rhymix-db rhymix-app → 5444 접속 가능
 4) cat .moai/reports/legacy-parity-002-collab/lgp-002-m4.md → "다음에 이어서 할 첫 단계" 4개
 
-실행: moai2 가 lgp-002-m4.md 의 첫 단계 1~4(board 테스트 시간 상향 → 관리자 화면 테스트·typecheck → 마이그레이션 적용·행 수 비교 → 브라우저) → moai 가 재실행 판정 후 M4 커밋·푸시. moai3 는 커밋 후 검토.
+실행: WSL 에서 leader-rhymix-ts(opus)·agent-1·agent-2(sonnet) 를 띄우고(CLAUDE.local.md), 리더가 agent-1 에 lgp-002-m4 첫 단계 1~4 를 보낸다 → agent-2 가 그 head 를 감사 → pass 면 리더가 main 에 병합·푸시.
 
 후속: M5 시작 시 lgp-002-m5-prep2.md §6 의 결정 2건(MANUAL_REVOKE 여부, 내역 화면 짝 표시)을 사용자에게 확인. M6 은 M4 와 login.ts 가 겹치므로 M4 커밋 뒤.
 
@@ -28,7 +27,7 @@ source_session_id: 0c4189b8-c2c8-4235-83ad-34792a6403a4
 
 ## 이번 세션 결과 (2026-12-12)
 
-3세션 협업(moai · moai2 · moai3). 시작하면 각 창에서 `/rename moai`·`/rename moai2`·`/rename moai3`.
+3세션 협업(moai · moai2 · moai3). 2026-12-13 부터는 리더 1 + 레인 2 구성(CLAUDE.local.md 참고).
 
 | 커밋 | 내용 | moai 재실행 판정 |
 |---|---|---|

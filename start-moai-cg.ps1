@@ -6,10 +6,10 @@
 #   ~/.moai/path/moai cc -n moai   (tmux 세션 안에서 입력, moai v4)
 #
 # 사용법 (PowerShell):
-#   .\start-moai-cg.ps1                  (세션 이름 기본값 moai)
-#   .\start-moai-cg.ps1 -Session moai2   (다른 이름으로 새 세션)
-#   .\start-moai-cg.ps1 -Session moai2 -Model sonnet   (리더 모델 지정)
-#   .\start-moai-cg.ps1 -Session moai3 -Model haiku   (리더 모델 지정)
+#   .\start-moai-cg.ps1 -Session leader-rhymix-ts -Model opus   (리더)
+#   .\start-moai-cg.ps1 -Session agent-1 -Model sonnet          (레인 1)
+#   .\start-moai-cg.ps1 -Session agent-2 -Model sonnet          (레인 2)
+#   -Session 을 빼면 세션 이름은 moai
 #   값은 'moai cc --model' 로 넘어간다. -Model 을 빼면 moai cc 기본값(opus)을 쓴다.
 #   Claude 세션 이름은 tmux 세션 이름과 같게 붙는다(-n). 따로 /rename 할 필요 없다.
 #   예: opus, opus[1m], sonnet, haiku, claude-sonnet-5-5
