@@ -18,7 +18,8 @@ applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-stale-g
 3) docker start rhymix-ts-db rhymix-db rhymix-app → 5444 접속 가능
 4) cat .moai/reports/legacy-parity-002-collab/lgp-002-m4.md → "다음에 이어서 할 첫 단계" 4개
 
-실행: WSL 에서 leader-rhymix-ts(opus)·agent-1·agent-2(sonnet) 를 띄우고(CLAUDE.local.md), 리더가 agent-1 에 lgp-002-m4 첫 단계 1~4 를 보낸다 → agent-2 가 그 head 를 감사 → pass 면 리더가 main 에 병합·푸시.
+실행: WSL 에서 leader-rhymix-ts(opus)·agent-1·agent-2(sonnet) 를 띄우고 각각 /moai leader·/moai agent 입력 → 리더가 카드 C-1(M4) 을 agent-1 에 DISPATCH(브랜치 WT-point-engine 이어서), C-4(M7) 를 agent-2 에 → 교차 감사 → 리더가 card land 후 푸시.
+(카드 원장은 WSL HOME 에 있다. 다른 PC 는 원장이 없으므로 ledger-register 후 C-1~C-5 를 다시 만들어야 한다: HOME 에 ~/.moai/moai.json 표식이 없으면 등록이 home_not_ready 로 막힌다)
 
 후속: M5 시작 시 lgp-002-m5-prep2.md §6 의 결정 2건(MANUAL_REVOKE 여부, 내역 화면 짝 표시)을 사용자에게 확인. M6 은 M4 와 login.ts 가 겹치므로 M4 커밋 뒤.
 

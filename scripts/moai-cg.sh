@@ -54,10 +54,18 @@ else
     # moai v4 has no 'cg'; 'cc -n' names the Claude session after the tmux
     # session, so peers address it by that name without a /rename.
     # Absolute path: the Go v3 moai in /usr/local/bin may still be first on PATH.
+    # No role flag on purpose: -l/-a start Claude in the permission bypass and
+    # launcher.role_access auto is not honoured (moai 4.2650.1). A plain launch
+    # runs in auto mode; type /moai leader or /moai agent once inside it.
+    # Lanes keep the effort a -a launch would give them (high).
+    case "$S" in
+        agent-*) EFFORT='--effort high ' ;;
+        *) EFFORT='' ;;
+    esac
     if [ -n "$M" ]; then
-        tmux send-keys -t "=$S:" "$MOAI cc -n '$S' --model '$M'" C-m
+        tmux send-keys -t "=$S:" "$MOAI cc -n '$S' $EFFORT--model '$M'" C-m
     else
-        tmux send-keys -t "=$S:" "$MOAI cc -n '$S'" C-m
+        tmux send-keys -t "=$S:" "$MOAI cc -n '$S' $EFFORT" C-m
     fi
 fi
 
