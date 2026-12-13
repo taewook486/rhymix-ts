@@ -9,6 +9,7 @@
 #   .\start-moai-cg.ps1 -Session leader-rhymix-ts -Model opus   (리더)
 #   .\start-moai-cg.ps1 -Session agent-1 -Model sonnet          (레인 1)
 #   .\start-moai-cg.ps1 -Session agent-2 -Model sonnet          (레인 2)
+#   .\start-moai-cg.ps1 -Session agent-glm                      (GLM 레인: 이름에 glm 이 있으면 moai glm, bypass 권한)
 #   -Session 을 빼면 세션 이름은 moai
 #   값은 'moai cc --model' 로 넘어간다. -Model 을 빼면 moai cc 기본값(opus)을 쓴다.
 #   Claude 세션 이름은 tmux 세션 이름과 같게 붙는다(-n). 따로 /rename 할 필요 없다.

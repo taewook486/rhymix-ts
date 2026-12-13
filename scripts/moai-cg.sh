@@ -53,7 +53,6 @@ else
     fi
     # moai v4 has no 'cg'; 'cc -n' names the Claude session after the tmux
     # session, so peers address it by that name without a /rename.
-    # Absolute path: the Go v3 moai in /usr/local/bin may still be first on PATH.
     # No role flag on purpose: -l/-a start Claude in the permission bypass and
     # launcher.role_access auto is not honoured (moai 4.2650.1). A plain launch
     # runs in auto mode; type /moai leader or /moai agent once inside it.
@@ -62,13 +61,19 @@ else
         agent-*) EFFORT='--effort high ' ;;
         *) EFFORT='' ;;
     esac
-    # Put moai v4 first on PATH in the pane: the project's hooks and the
-    # session's shell call plain 'moai', and /usr/local/bin/moai is Go v3.
+    # A name containing 'glm' starts on z.ai GLM ('moai glm', shared vault key).
+    # 'moai glm' always runs in the permission bypass (auto is not available).
+    case "$S" in
+        *glm*) HOST=glm ;;
+        *) HOST=cc ;;
+    esac
+    # Put moai v4 first on PATH in the pane (the pane's own shell; hooks rely
+    # on /usr/local/bin/moai being the v4 link).
     tmux send-keys -t "=$S:" "export PATH=\"\$HOME/.moai/path:\$PATH\"" C-m
     if [ -n "$M" ]; then
-        tmux send-keys -t "=$S:" "moai cc -n '$S' $EFFORT--model '$M'" C-m
+        tmux send-keys -t "=$S:" "moai $HOST -n '$S' $EFFORT--model '$M'" C-m
     else
-        tmux send-keys -t "=$S:" "moai cc -n '$S' $EFFORT" C-m
+        tmux send-keys -t "=$S:" "moai $HOST -n '$S' $EFFORT" C-m
     fi
 fi
 
