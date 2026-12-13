@@ -1,7 +1,7 @@
 # 다음 세션 시작점 (paste-ready resume message)
 
 > 다른 컴퓨터에서 이어서 작업할 때 이 문서 내용을 그대로 붙여넣으세요.
-> 갱신: 2026-12-13 (moai v4 이전 완료, 세션 구성을 리더 1 + 레인 2 로 변경, M4 WIP 를 레인 worktree 브랜치 `WT-point-engine` 으로 이전)
+> 갱신: 2026-12-13 (NeXT-Flow 전환, 002 M7 랜딩, M4 는 두 번째 리뷰 뒤 마지막 2건 수정 중)
 > 이전 갱신: 2026-12-12 저녁 (002 M2·M3·M3후속 커밋)
 
 ## 붙여넣을 메시지
@@ -9,24 +9,71 @@
 ```text
 ✂──── 여기부터 복사 ────✂
 
-ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M4(포인트 엔진) 마무리 → M5~M8.
-applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-stale-git-index-lock.md, feedback-destructive-ui-check-on-seed-only.md, feedback-use-peer-sessions-actively.md
+ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M4(카드 C-1) 마지막 리뷰·랜딩 → C-11 → C-2·C-3.
+applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-review-word-instead-of-gamsa.md, feedback-public-repo-no-unfixed-vuln-details.md
 
 전제 검증:
 1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0
-2) git log origin/WT-point-engine -1 --format=%h → 59d252e (M4 검증 전 WIP. 레인 worktree: git worktree add .claude/worktrees/lgp-002-m4 WT-point-engine)
-3) docker start rhymix-ts-db rhymix-db rhymix-app → 5444 접속 가능
-4) cat .moai/reports/legacy-parity-002-collab/lgp-002-m4.md → "다음에 이어서 할 첫 단계" 4개
+2) moai card show C-1 → active 또는 review (사용자 결정과 완료 조건은 note 41)
+3) git -C .claude/worktrees/lgp-002-m4 status --short → 빈 출력 (남아 있으면 agent-1 의 미커밋 수정)
+4) docker start rhymix-ts-db rhymix-db rhymix-app → 5444 접속 가능
 
-실행: WSL 에서 leader-rhymix-ts(opus)·agent-1·agent-2(sonnet) 를 띄우고 각각 /moai leader·/moai agent 입력 → 리더가 카드 C-1(M4) 을 agent-1 에 DISPATCH(브랜치 WT-point-engine 이어서), C-4(M7) 를 agent-2 에 → 교차 감사 → 리더가 card land 후 푸시.
-(카드 원장은 WSL HOME 에 있다. 다른 PC 는 원장이 없으므로 ledger-register 후 C-1~C-5 를 다시 만들어야 한다: HOME 에 ~/.moai/moai.json 표식이 없으면 등록이 home_not_ready 로 막힌다)
+실행: leader-rhymix-ts 창에서 /moai leader → C-1 이 제출돼 있으면 agent-2 에 리뷰 배정(범위 86ca683 이후와 note 41 의 조건 A·B) → PASS 면 card land.
 
-후속: M5 시작 시 lgp-002-m5-prep2.md §6 의 결정 2건(MANUAL_REVOKE 여부, 내역 화면 짝 표시)을 사용자에게 확인. M6 은 M4 와 login.ts 가 겹치므로 M4 커밋 뒤.
+후속: C-1 랜딩 뒤 C-11(p0) 먼저, 이어서 C-2·C-3·C-7·C-8·C-12 를 ready 로 바꿔 배정. C-5 는 C-2·C-3 뒤.
 
 ✂──── 여기까지 복사 ────✂
 ```
 
-## 이번 세션 결과 (2026-12-12)
+카드 레저와 C-1 의 수정 커밋은 이 PC 의 WSL 에만 있다. 원격의 `WT-point-engine`(59d252e)은 옛 상태다.
+다른 PC 에서는 C-1 이 `main` 에 들어간 뒤 이어서 한다.
+
+## 이번 세션 결과 (2026-12-13)
+
+리더 1 + 레인 3(agent-1·agent-2 sonnet, agent-glm glm-5.4)으로 진행. `main` = `2dd0d05`, 원격과 같음.
+
+| 카드 | 결과 | 내용 |
+|---|---|---|
+| C-4 | 랜딩 `88a5f45` | 002 M7 회원 메뉴 토글 7종 |
+| C-6 | `a6a5afa` | 작업 흐름을 NeXT-Flow 로 전환, 통합 브랜치 `main`, 랜딩마다 원격 푸시. 이번 한 번만 리뷰보다 먼저 병합했고 나중에 PASS |
+| C-10 | 랜딩 `2dd0d05` | JSON-LD 출력 이스케이프 |
+| C-1 | 진행 중 | 002 M4 포인트 엔진. 첫 리뷰 지적 6건은 닫힘, 두 번째 리뷰 지적 1건(A)은 커밋 `c996133`, 함께 고칠 1건(B)은 진행 중(note 45) |
+
+### 사용자 결정 (2026-12-13)
+
+- M5(C-2): 수동 조정은 반대 조정으로 되돌린다(`MANUAL_REVOKE` 없음). 지급·회수 행에는 대상 번호를 표시한다. 종류 이름은 한국어로 표시한다
+- C-1 두 번째 FAIL: C-1 에서 2건만 더 고치고 랜딩. 리뷰어는 agent-2 유지
+- `main` 잠금 훅 설치. `main` 은 `moai card land` 로만 움직인다
+
+### 리더 결정 (레거시 동작 기준, 되돌릴 수 있음)
+
+- 게시판·모듈 삭제 때 포인트를 회수하지 않는다. 이미지 축소본은 과금하지 않는다
+- 이미지를 보기만 해서는 다운로드 포인트가 바뀌지 않게 한다(C-12)
+
+### 남은 카드
+
+| 카드 | 우선순위 | 내용 |
+|---|---|---|
+| C-11 | p0 | 읽기 API 의 권한 확인 보강. 세부 내용은 레저에만 둔다 |
+| C-2 | p2 | M5 포인트 관리 화면 |
+| C-3 | p2 | M6 로그인 시간창·세션 무효화·일괄 그룹 배정 |
+| C-5 | p2 | M8 진입 경로·가드·AdminLog·회귀 |
+| C-7 | p2 | 스팸 정리와 첨부 연쇄 삭제의 포인트 회수 |
+| C-8 | p1 | 글 보기 화면의 추천·비추천·삭제 버튼과 댓글 기능 연결 |
+| C-9 | p3 | comment 테스트 시간 초과 원인 |
+| C-12 | p2 | 인라인 이미지와 다운로드 과금 |
+
+### 이번 세션 메모
+
+- 랜딩 검사는 `git diff --check` 하나뿐이라 테스트를 하나도 돌리지 않고 통과한다. 리뷰어가 직접 돌린 실행 건수를 확인한다.
+  C-1 랜딩 뒤 자동 검사에 typecheck·테스트를 넣을지 사용자에게 묻는다
+- `*.db.test.ts` 는 `RX_TEST_DATABASE_URL` 이 없으면 실패하지 않고 건너뛴다. 일회용 Postgres 를 지정하고 건너뜀 0 을 확인한다
+- PC 가 절전에 들어가면 레인도 멈춘다(18:32~20:00 에 한 번)
+- dev DB 에 C-1 확인용 테스트 데이터가 남아 있다. C-1 랜딩 전의 `main` 코드로 admin·member1 의 포인트 내역을 열면 오류가 날 수 있다(추정)
+- agent-1 창의 `/moai update` 는 C-1 랜딩 뒤에 실행한다
+- 끝난 카드의 worktree 정리가 남아 있다. `moai worktree-remove-plan` 으로 계획을 보고 사용자 확인 뒤 지운다
+
+## 이전 세션 결과 (2026-12-12)
 
 3세션 협업(moai · moai2 · moai3). 2026-12-13 부터는 리더 1 + 레인 2 구성(CLAUDE.local.md 참고).
 
