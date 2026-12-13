@@ -122,12 +122,13 @@ export async function createComment(
     });
 
     // SPEC-POINT-001 REQ-POINT-042: 댓글 작성 포인트 지급
-    if (parsed.authorId != null && doc.board.pointPerComment !== 0) {
+    if (parsed.authorId != null) {
       await pointHooks.onCommentCreated(ctx.prisma, {
         commentId: comment.id,
         authorId: parsed.authorId,
-        boardId: doc.boardId,
-        pointPerComment: doc.board.pointPerComment ?? 0,
+        board: doc.board,
+        // 일수 제한은 댓글이 아니라 부모 문서의 작성 시각 기준
+        documentCreatedAt: doc.regdate,
       }, tx as unknown as import('@prisma/client').Prisma.TransactionClient);
     }
 
@@ -317,6 +318,9 @@ export async function deleteComment(
       data: { commentCount: { decrement: 1 } },
     });
 
+    // SPEC-LEGACY-PARITY-002 REQ-MEMB-014: 설정이 켜져 있으면 작성 포인트 회수
+    await pointHooks.onContentDeleted(ctx.prisma, { kind: 'COMMENT', ids: [parsed.id] }, tx);
+
     return updated;
   });
 
@@ -374,11 +378,22 @@ export async function voteComment(
     // REQ-COMMENT-031: 자기 댓글 투표 불가 (tx 내부에서 일관성 보장)
     const comment = await tx.comment.findUniqueOrThrow({
       where: { id: parsed.commentId },
-      select: { authorId: true },
+      select: { authorId: true, boardId: true, regdate: true },
     });
     if (comment.authorId === parsed.memberId) {
       throw new SelfVoteNotAllowedError(parsed.commentId);
     }
+    // SPEC-LEGACY-PARITY-002 REQ-MEMB-012: 추천한 사람·댓글 작성자 포인트
+    const awardVote = async (voteId: number) =>
+      pointHooks.onVoteCast(ctx.prisma, {
+        target: 'comment',
+        voteId,
+        voterId: parsed.memberId,
+        authorId: comment.authorId,
+        isUp: parsed.voteType === 1,
+        board: await tx.board.findUnique({ where: { id: comment.boardId } }),
+        targetCreatedAt: comment.regdate,
+      }, tx);
     if (existingLog) {
       // REQ-COMMENT-033: 반대 타입으로 전환 (old counter--, new counter++)
       const oldType = existingLog.voteType;
@@ -410,11 +425,15 @@ export async function voteComment(
         });
       }
 
-      // 로그 업데이트
-      return tx.commentVoteLog.update({
-        where: { id: existingLog.id },
-        data: { voteType: newType },
+      // 로그는 새 행으로 바꾼다 — 로그 id 가 포인트 원장의 원천 번호라, 같은 id 를 다시 쓰면
+      // 추천 → 비추천 → 추천의 세 번째 지급이 중복으로 막힌다.
+      await pointHooks.onVoteRemoved(ctx.prisma, { target: 'comment', voteId: existingLog.id, isUp: oldType === 1 }, tx);
+      await tx.commentVoteLog.delete({ where: { id: existingLog.id } });
+      const log = await tx.commentVoteLog.create({
+        data: { commentId: parsed.commentId, memberId: parsed.memberId, voteType: newType },
       });
+      await awardVote(log.id);
+      return log;
     } else {
       // REQ-COMMENT-030: 신규 투표 (로그 생성 + 카운터 증가)
       const log = await tx.commentVoteLog.create({
@@ -436,6 +455,7 @@ export async function voteComment(
           data: { blamedCount: { increment: 1 } },
         });
       }
+      await awardVote(log.id);
       return log;
     }
   });

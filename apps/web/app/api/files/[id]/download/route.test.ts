@@ -63,6 +63,9 @@ vi.mock('@rhymix-ts/file', () => ({
   getStorage: () => storage,
 }));
 
+const points = vi.hoisted(() => ({ onFileDownload: vi.fn() }));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
+
 import { GET } from './route';
 
 // ---------------------------------------------------------------------------
@@ -127,7 +130,38 @@ beforeEach(() => {
   db.session = null;
   storage.streamRead.mockImplementation(() => Readable.from(['file-bytes']));
   storage.getDownloadUrl.mockResolvedValue('https://example.test/signed');
+  points.onFileDownload.mockResolvedValue({ allowed: true });
   seed();
+});
+
+describe('AC-MEMB-015 · REQ-MEMB-012 다운로드 포인트', () => {
+  it('부족하면 403 과 부족분을 알리고 파일을 읽지 않는다', async () => {
+    db.session = user(OTHER_ID);
+    points.onFileDownload.mockResolvedValue({ allowed: false, shortfall: 10 });
+    const res = await download();
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ shortfall: 10 });
+    expect(storage.streamRead).not.toHaveBeenCalled();
+  });
+
+  it('허용되면 200 이고 회원·첨부를 훅에 넘긴다', async () => {
+    db.session = user(OTHER_ID);
+    const res = await download();
+    expect(res.status).toBe(200);
+    expect(points.onFileDownload).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ downloaderId: OTHER_ID, isAdmin: false, attachment: expect.objectContaining({ id: 7 }) }),
+    );
+  });
+
+  it('열람 권한이 먼저다: 거부(404)되면 훅을 부르지 않는다. 이미지 축소본도 부르지 않는다', async () => {
+    seed({ docStatus: 'TEMP' });
+    db.session = user(OTHER_ID);
+    expect((await download()).status).toBe(404);
+    seed();
+    await download('7', '?variant=thumb');
+    expect(points.onFileDownload).not.toHaveBeenCalled();
+  });
 });
 
 // ---------------------------------------------------------------------------

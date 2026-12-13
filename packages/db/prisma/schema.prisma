@@ -673,7 +673,8 @@ model Point {
 
   member User @relation("UserPoints", fields: [memberId], references: [id], onDelete: Cascade)
 
-  @@unique([sourceType, sourceId])
+  // SPEC-LEGACY-PARITY-002 M4: 같은 원천을 회원별로 1행 (같은 글 조회·추천의 양쪽·삭제 회수를 모두 기록)
+  @@unique([sourceType, sourceId, memberId])
   @@index([memberId, createdAt(sort: Desc)])
   @@index([memberId])
   @@index([sourceType, sourceId])
@@ -769,6 +770,19 @@ enum PointSourceType {
   SYSTEM
   PURCHASE
   REFERRAL
+  // SPEC-LEGACY-PARITY-002 M4
+  LOGIN
+  READ
+  READ_AUTHOR
+  DOWNLOAD_AUTHOR
+  COMMENT_VOTE
+  COMMENT_BLAME
+  DOCUMENT_REVOKE
+  COMMENT_REVOKE
+  FILE_UPLOAD_REVOKE
+  VOTE_REVOKE
+  COMMENT_VOTE_REVOKE
+  COMMENT_BLAME_REVOKE
 }
 
 // 게시판 설정 테이블 (Board별 별도 정형 컬럼; ModuleConfig JSON 과 공존)

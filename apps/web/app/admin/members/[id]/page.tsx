@@ -8,6 +8,7 @@
  */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getPointName } from '@/lib/admin/point-name';
 import { getServerCaller } from '@/lib/trpc/server';
 import { MemberEditForm } from './MemberEditForm';
 
@@ -35,6 +36,7 @@ export default async function AdminMemberDetailPage({ params }: PageProps) {
     throw err;
   }
   const groups = await caller.admin.group.list();
+  const pointName = await getPointName();
 
   return (
     <div className="space-y-6">
@@ -54,7 +56,9 @@ export default async function AdminMemberDetailPage({ params }: PageProps) {
         <dt className="text-zinc-500">마지막 로그인 IP</dt>
         <dd className="font-mono text-xs">{profile.lastLoginIp ?? '—'}</dd>
         <dt className="text-zinc-500">포인트 잔액</dt>
-        <dd>{profile.pointBalance.toLocaleString('ko-KR')} P</dd>
+        <dd>
+          {profile.pointBalance.toLocaleString('ko-KR')} {pointName}
+        </dd>
       </dl>
 
       <nav className="flex gap-4 text-sm">

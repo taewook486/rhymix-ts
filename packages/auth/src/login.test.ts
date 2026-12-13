@@ -15,6 +15,13 @@
 import type { PrismaClient } from '@rhymix-ts/db';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onLogin: vi.fn(),
+  onMemberSignedUp: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
+
 // verifyPassword 호출 여부를 관찰하기 위해 실제 구현을 감싼다(동작은 그대로).
 vi.mock('./password', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./password')>();
@@ -500,6 +507,19 @@ describe('login — 이용 제한 종료일 (REQ-MEMB-007)', () => {
     const { prisma } = buildFakePrisma({ preexistingUsers: [u] });
     const result = await login(baseInput(), { prisma, config: config() });
     expect(result).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' });
+  });
+
+  it('REQ-MEMB-012: 로그인에 성공하면 사이트 시간대와 함께 로그인 포인트 훅을 부르고, 실패하면 부르지 않는다', async () => {
+    at('2026-12-11T00:00:00+09:00');
+    const u = await makeUser(RESTRICTION);
+    const { prisma } = buildFakePrisma({ preexistingUsers: [u] });
+    points.onLogin.mockReset();
+    await login(baseInput({ password: 'wrong-password' }), { prisma, config: config() });
+    expect(points.onLogin).not.toHaveBeenCalled();
+    points.onLogin.mockRejectedValueOnce(new Error('db down'));
+    const result = await login(baseInput(), { prisma, config: config() });
+    expect(result.ok).toBe(true); // 지급 실패가 로그인을 막지 않는다
+    expect(points.onLogin).toHaveBeenCalledWith(prisma, { memberId: u.id, timeZone: config().siteTimezone });
   });
 
   it('관리자가 제한을 지우면(종료일 null) 같은 날에도 성공', async () => {

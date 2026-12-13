@@ -13,6 +13,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient, FileAttachment } from '@prisma/client';
+import { pointHooks } from '@rhymix-ts/point';
 import type { FileStorage } from './storage/types';
 import type { VirusScanner } from './storage/types';
 import { assertMimeAllowed, assertSizeAllowed } from './storage/mime';
@@ -217,6 +218,9 @@ export async function completeUpload(
         });
       }
 
+      // SPEC-LEGACY-PARITY-002 REQ-MEMB-012: 업로드 포인트
+      await pointHooks.onFileUploaded(ctx.prisma, created, tx as never);
+
       return created;
     },
   );
@@ -256,6 +260,9 @@ export async function deleteAttachment(
   await (ctx.prisma as unknown as PrismaWithFileAttachment).fileAttachment.delete({
     where: { id: input.attachmentId },
   });
+
+  // SPEC-LEGACY-PARITY-002 REQ-MEMB-014: 설정이 켜져 있으면 업로드 포인트 회수
+  await pointHooks.onContentDeleted(ctx.prisma, { kind: 'FILE_UPLOAD', ids: [input.attachmentId] });
 
   return { attachmentId: input.attachmentId };
 }

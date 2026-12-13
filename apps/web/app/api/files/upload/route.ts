@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/config';
 import { prisma } from '@/lib/db/prisma';
 import { getStorage, getScanner } from '@rhymix-ts/file';
+import { pointHooks } from '@rhymix-ts/point';
 import {
   assertMimeAllowed,
   assertSizeAllowed,
@@ -127,6 +128,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         width,
         height,
       },
+    });
+
+    // SPEC-LEGACY-PARITY-002 REQ-MEMB-012: 업로드 포인트. 지급 실패가 업로드를 실패시키지 않는다.
+    await pointHooks.onFileUploaded(prisma, attachment).catch((err) => {
+      console.error('[upload] point award failed:', err);
     });
 
     return NextResponse.json({ id: attachment.id, storageKey }, { status: 201 });

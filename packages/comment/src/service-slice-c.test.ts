@@ -6,6 +6,15 @@
  * REQ-COMMENT-050~063: 비밀 댓글 가시성, depth 제한, 삭제 시 vote 카운터 정리.
  */
 import { describe, it, expect, vi } from 'vitest';
+
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onCommentCreated: vi.fn(),
+  onContentDeleted: vi.fn(),
+  onVoteCast: vi.fn(),
+  onVoteRemoved: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
 import { createComment, listComments, deleteComment } from './service';
 import { CommentDepthExceededError } from './errors';
 import type { Comment } from '@prisma/client';

@@ -319,12 +319,12 @@ export async function createDocument(
       }
 
       // SPEC-POINT-001 REQ-POINT-041: 게시글 작성 포인트 지급
-      if (parsed.authorId != null && board.pointPerDocument !== 0) {
+      // 금액(게시판 값 → 사이트 기본값, 0 이면 지급 없음)은 훅이 해석한다.
+      if (parsed.authorId != null) {
         await pointHooks.onDocumentCreated(ctx.prisma, {
           documentId: doc.id,
           authorId: parsed.authorId,
-          boardId: board.id,
-          pointPerDocument: board.pointPerDocument ?? 0,
+          board,
         }, tx as Prisma.TransactionClient);
       }
 
@@ -356,12 +356,11 @@ export async function createDocument(
   }
 
   // SPEC-POINT-001 REQ-POINT-041: 게시글 작성 포인트 지급 (best-effort, 트랜잭션 외부)
-  if (parsed.authorId != null && (board.pointPerDocument ?? 0) !== 0) {
+  if (parsed.authorId != null) {
     await pointHooks.onDocumentCreated(ctx.prisma, {
       documentId: doc.id,
       authorId: parsed.authorId,
-      boardId: board.id,
-      pointPerDocument: board.pointPerDocument ?? 0,
+      board,
     });
   }
 

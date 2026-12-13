@@ -7,6 +7,13 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onVoteCast: vi.fn(),
+  onVoteRemoved: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
+
 // ---------------------------------------------------------------------------
 // voteDocument
 // ---------------------------------------------------------------------------
@@ -43,6 +50,11 @@ describe('voteDocument', () => {
     // votedCount +1 업데이트 확인
     const updateCall = txDocUpdate.mock.calls[0]?.[0] as { data: Record<string, unknown> };
     expect(updateCall?.data?.votedCount).toEqual({ increment: 1 });
+    expect(points.onVoteCast).toHaveBeenCalledWith(
+      mockPrisma,
+      expect.objectContaining({ target: 'document', voteId: 1, voterId: 42, isUp: true }),
+      expect.anything(),
+    );
   });
 
   it('V-2: 동일 UP 재호출 → toggle off (row 삭제 + votedCount -1)', async () => {
@@ -73,6 +85,11 @@ describe('voteDocument', () => {
     // votedCount -1 업데이트 확인
     const updateCall = txDocUpdate.mock.calls[0]?.[0] as { data: Record<string, unknown> };
     expect(updateCall?.data?.votedCount).toEqual({ decrement: 1 });
+    expect(points.onVoteRemoved).toHaveBeenCalledWith(
+      mockPrisma,
+      { target: 'document', voteId: 1, isUp: true },
+      expect.anything(),
+    );
   });
 
   it('V-3: DOWN 투표 → votedCount -1 (point: -1)', async () => {

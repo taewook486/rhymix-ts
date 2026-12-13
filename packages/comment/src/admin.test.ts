@@ -4,7 +4,13 @@
  * Cross-board comment management tests.
  * TDD RED-GREEN-REFACTOR cycle.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// 포인트 훅은 point 패키지 테스트가 검증한다 — 여기서는 호출부만 본다.
+const points = vi.hoisted(() => ({
+  onContentDeleted: vi.fn(),
+}));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
 import {
   listCommentsAcrossAllBoards,
   bulkDeleteComments,
@@ -257,6 +263,15 @@ describe('bulkDeleteComments', () => {
     expect(result.success).toBe(2);
     expect(result.failed).toBe(0);
     expect(result.adminLogIds).toHaveLength(2);
+  });
+
+  it('REQ-MEMB-014: 댓글마다 회수 훅을 부른다', async () => {
+    points.onContentDeleted.mockClear();
+    await bulkDeleteComments({ commentIds: [1, 2], actor: adminActor }, { prisma: mockPrisma });
+    expect(points.onContentDeleted.mock.calls.map((c) => c[1])).toEqual([
+      { kind: 'COMMENT', ids: [1] },
+      { kind: 'COMMENT', ids: [2] },
+    ]);
   });
 
   it('should handle empty commentIds array', async () => {

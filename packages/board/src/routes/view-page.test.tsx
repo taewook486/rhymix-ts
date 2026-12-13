@@ -8,6 +8,9 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createMockPrismaClient } from '@rhymix-ts/test-utils';
 
+const points = vi.hoisted(() => ({ onDocumentRead: vi.fn() }));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
+
 /** 공통 픽스처 — getDocument 반환값 */
 const FIXED_DOC = {
   id: 42,
@@ -54,6 +57,43 @@ function makeFakeProps(overrides: {
 describe('BoardViewPage', () => {
   beforeEach(() => {
     vi.resetModules();
+    points.onDocumentRead.mockReset();
+    points.onDocumentRead.mockResolvedValue({ allowed: true });
+  });
+
+  const mockContent = () => {
+    vi.doMock('@rhymix-ts/document', () => ({
+      getDocument: vi.fn().mockResolvedValue(FIXED_DOC),
+      getAdjacentDocuments: vi.fn().mockResolvedValue({ prev: null, next: null }),
+    }));
+    vi.doMock('@rhymix-ts/comment', () => ({ listComments: vi.fn().mockResolvedValue([]) }));
+    vi.doMock('@rhymix-ts/file', () => ({ listAttachments: vi.fn().mockResolvedValue([]) }));
+  };
+  const renderAs = async (userId: number) => {
+    mockContent();
+    const { BoardViewPage } = await import('./view-page.js');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const node = await BoardViewPage(makeFakeProps({ session: { user: { id: userId, isAdmin: false } } }) as any);
+    return renderToStaticMarkup(node as React.ReactElement);
+  };
+
+  it('AC-MEMB-015: 포인트가 부족하면 본문 대신 부족분 안내를 보인다', async () => {
+    points.onDocumentRead.mockResolvedValue({ allowed: false, shortfall: 10 });
+    const html = await renderAs(3);
+    expect(html).toContain('10점이 더 필요합니다');
+    expect(html).not.toContain('안전한 HTML 콘텐츠');
+  });
+
+  it('AC-MEMB-015: 허용되면 본문을 보이고 읽기 훅에 회원·글 정보를 넘긴다', async () => {
+    const html = await renderAs(3);
+    expect(html).toContain('안전한 HTML 콘텐츠');
+    expect(points.onDocumentRead).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        readerId: 3,
+        document: expect.objectContaining({ id: 42, authorId: 7, createdAt: FIXED_DOC.regdate }),
+      }),
+    );
   });
 
   it('VP-1: 문서 제목이 <h1>에 렌더됨', async () => {

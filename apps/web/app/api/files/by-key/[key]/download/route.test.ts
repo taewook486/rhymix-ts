@@ -55,6 +55,9 @@ vi.mock('@/lib/auth/config', () => ({
   auth: vi.fn(async () => dbMocks.session),
 }));
 
+const points = vi.hoisted(() => ({ onFileDownload: vi.fn().mockResolvedValue({ allowed: true }) }));
+vi.mock('@rhymix-ts/point', () => ({ pointHooks: points }));
+
 import { GET } from './route';
 
 function requestDownload(key = '2026/08/uuid-1'): Promise<Response> {
