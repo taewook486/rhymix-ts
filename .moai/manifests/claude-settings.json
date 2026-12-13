@@ -2,9 +2,8 @@
   "schema_version": 1,
   "settings_path": ".claude/settings.json",
   "owned": {
-    "statusLine": {
-      "type": "command",
-      "command": "moai statusline"
+    "worktree": {
+      "baseRef": "head"
     },
     "hooks": {
       "SessionStart": [
@@ -52,7 +51,11 @@
           ]
         }
       ]
+    },
+    "statusLine": {
+      "type": "command",
+      "command": "moai statusline"
     }
   },
-  "settings_sha256": "sha256:11075356d4ce92cc07d6dbbc788022738b500225fa40a4a349cc30ee7bb6b135"
+  "settings_sha256": "sha256:55facbd63933530b44ba663f7236cb7cd0fa877e30338179a3a266adf581c9f4"
 }

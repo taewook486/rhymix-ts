@@ -136,10 +136,18 @@
     "scheme": "semver"
   },
   "work_flow": {
-    "flow": "github-flow",
-    "integration_branch": "main"
+    "flow": "next-flow",
+    "integration_branch": "main",
+    "land_verdict": "enforce"
   },
   "lane_run": {
     "default": "single"
-  }
+  },
+  "checks": [
+    {
+      "id": "diff-check",
+      "command": "git diff --check"
+    }
+  ],
+  "remote_copy": true
 }

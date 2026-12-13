@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "profile_digest": "sha256:c6e815bd3c66f706d64acb5d534d2ce1ed8cc244015fdb16b3ea8da07cd24f24",
+  "profile_digest": "sha256:e925efca286168738a2e8a14c347ad35f67f6b59225c8952415244d98e203345",
   "profile": {
     "schema_version": 2,
     "project_id": "rhymix-ts",
@@ -139,8 +139,19 @@
       "scheme": "semver"
     },
     "work_flow": {
-      "flow": "github-flow",
-      "integration_branch": "main"
-    }
+      "flow": "next-flow",
+      "integration_branch": "main",
+      "land_verdict": "enforce"
+    },
+    "lane_run": {
+      "default": "single"
+    },
+    "remote_copy": true,
+    "checks": [
+      {
+        "id": "diff-check",
+        "command": "git diff --check"
+      }
+    ]
   }
 }
