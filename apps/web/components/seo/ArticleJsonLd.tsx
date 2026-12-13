@@ -67,10 +67,14 @@ export function ArticleJsonLd({ document, siteConfig }: ArticleJsonLdProps) {
     },
   };
 
+  // @cc:careful 사용자 입력의 </script> 가 태그를 닫지 못하도록 '<' 를 유니코드 이스케이프(u003c)로
+  // 바꾼다(저장형 XSS 방지). JSON.parse 결과는 원래 값과 같다.
+  const serializedJsonLd = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: serializedJsonLd }}
     />
   );
 }

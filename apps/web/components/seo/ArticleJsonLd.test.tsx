@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { ArticleJsonLd } from './ArticleJsonLd';
 
 describe('ArticleJsonLd', () => {
@@ -92,5 +93,55 @@ describe('ArticleJsonLd', () => {
       '@type': 'Person',
       name: 'Guest',
     });
+  });
+});
+
+// 저장형 XSS 방지: 사용자 입력의 </script> 가 JSON-LD 스크립트 태그를 닫으면 안 된다.
+// 클라이언트 DOM 렌더는 HTML 파싱을 거치지 않으므로 서버 직렬화 결과를 검사한다.
+describe('ArticleJsonLd 서버 렌더 이스케이프', () => {
+  const attack = '</script><script>alert(1)</script>';
+
+  const renderServerHtml = (
+    override: Partial<{ title: string; content: string; nickName: string }>,
+  ) =>
+    renderToStaticMarkup(
+      <ArticleJsonLd
+        document={{
+          title: '테스트',
+          content: '내용',
+          regdate: new Date('2024-01-01T10:00:00Z'),
+          lastUpdate: new Date('2024-01-02T11:00:00Z'),
+          nickName: 'testuser',
+          ...override,
+        }}
+        siteConfig={{ title: 'Test Site', url: 'https://example.com' }}
+      />,
+    );
+
+  it.each([
+    ['제목', { title: attack }],
+    ['닉네임', { nickName: attack }],
+    ['본문', { content: attack }],
+  ])('%s의 </script> 가 스크립트 태그를 닫지 못한다', (_field, override) => {
+    const html = renderServerHtml(override);
+
+    // 컴포넌트가 만든 여는 태그와 닫는 태그만 있어야 한다.
+    expect(html.match(/<\/?script/gi)).toEqual(['<script', '</script']);
+  });
+
+  it('HTML 파싱 후 JSON-LD 를 읽으면 원래 값이 그대로 나온다', () => {
+    const html = renderServerHtml({
+      title: attack,
+      nickName: attack,
+      content: attack,
+    });
+
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const script = parsed.querySelector('script[type="application/ld+json"]');
+    const jsonLd = JSON.parse(script!.textContent || '{}');
+
+    expect(jsonLd.headline).toBe(attack);
+    expect(jsonLd.author.name).toBe(attack);
+    expect(jsonLd.description).toBe(attack);
   });
 });
