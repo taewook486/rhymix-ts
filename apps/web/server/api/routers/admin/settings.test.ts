@@ -287,6 +287,42 @@ describe('admin.settings tRPC router (Slice 2C)', () => {
     expect(result).toEqual(off);
   });
 
+  it.each([
+    'scrappedDocuments',
+    'savedDocuments',
+    'myDocuments',
+    'myComments',
+    'activeLogins',
+    'authLog',
+    'nicknameLog',
+  ] as const)('LGP-002-AC-MEMB-010: 7개를 끄고 저장한 뒤 %s 만 다시 켜면 그 키만 true', async (key) => {
+    const store = new Map<string, unknown>();
+    mockSiteSettingUpsert.mockImplementation(async (arg: { create: { key: string; value: unknown } }) => {
+      store.set(arg.create.key, arg.create.value);
+      return {};
+    });
+    mockSiteSettingFindUnique.mockImplementation(async (arg: { where: { siteId_key: { key: string } } }) => {
+      const k = arg.where.siteId_key.key;
+      return store.has(k) ? { value: store.get(k) } : null;
+    });
+
+    const { adminSettingsRouter } = await import('./settings');
+    const { createCallerFactory } = await import('../../trpc');
+    const createCaller = createCallerFactory(adminSettingsRouter);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const caller = createCaller(adminCtx as any);
+
+    const off = {
+      allowProfileImage: true, allowSignature: true, exposeInMemberSearch: true, allowMessages: true,
+      scrappedDocuments: false, savedDocuments: false, myDocuments: false, myComments: false,
+      activeLogins: false, authLog: false, nicknameLog: false,
+    };
+    await caller.updateFeature(off);
+    await caller.updateFeature({ ...off, [key]: true });
+
+    expect(await caller.getFeature()).toEqual({ ...off, [key]: true });
+  });
+
   // REQ-MEMB-017·018: 로그인 설정 신규 키 저장·재조회·기본값
   it('LGP-002-LOGIN: 실패 집계 시간창·다른 세션 무효화 — 기본값 10 / false, 저장 후 그대로 조회', async () => {
     const store = new Map<string, unknown>();
