@@ -1,7 +1,7 @@
 # 다음 세션 시작점 (paste-ready resume message)
 
 > 다른 컴퓨터에서 이어서 작업할 때 이 문서 내용을 그대로 붙여넣으세요.
-> 갱신: 2026-12-15 00:05 (002 M4 는 검증을 마치고 제출 직전, 랜딩 전 사용자 결정 1건 남음)
+> 갱신: 2026-12-15 00:20 (002 M4 는 검증을 마치고 제출 직전, 랜딩 전 사용자 결정 1건 남음)
 > 이전 갱신: 2026-12-13 (NeXT-Flow 전환, 002 M7 랜딩)
 
 ## 붙여넣을 메시지
@@ -20,7 +20,7 @@ applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-review-
 
 실행: leader-rhymix-ts 창에서 /moai leader → C-1 note 55 의 랜딩 보류 조건을 사용자에게 먼저 묻는다 → 제출돼 있으면 agent-2 리뷰(범위 86ca683 이후, 조건은 note 41 의 A·B) → PASS 와 사용자 결정이 모두 있으면 랜딩.
 
-후속: C-1 랜딩 뒤 C-11(p0) 먼저, 이어서 C-14(랜딩 자동 검사), C-2·C-3·C-7·C-8·C-12. C-5 는 C-2·C-3 뒤.
+후속: C-1 랜딩 뒤 C-11(p0) 먼저, 이어서 C-14(랜딩 자동 검사), C-2·C-3·C-7·C-8·C-12·C-16. C-5 는 C-2·C-3 뒤.
 
 ✂──── 여기까지 복사 ────✂
 ```
@@ -34,11 +34,12 @@ applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-review-
 
 | 카드 | 상태 | 내용 |
 |---|---|---|
-| C-1 | 제출 직전 | head `084373d` 에서 DB 테스트 31건 통과(건너뜀 0), 관련 테스트 151파일 1,624건 통과, typecheck 16패키지·lint 19/19 오류 0. 실행은 agent-1, 다른 세션의 재실행은 아직 없다 |
+| C-1 | 제출 직전 | head `084373d` 에서 DB 테스트 31건 통과(건너뜀 0), 관련 테스트 151파일 1,624건 통과(건너뜀 6파일 32건, 그중 31건은 앞의 DB 테스트), typecheck 16패키지·lint 19/19 오류 0. 실행은 agent-1, 다른 세션의 재실행은 아직 없다 |
 | C-14 | 새 카드 p1 | 랜딩 자동 검사에 typecheck 와 변경 범위 테스트 추가 |
 | C-15 | 이 문서 | 세션 인계 |
+| C-16 | 새 카드 p2 | 남은 보안 점검 항목. 세부 내용은 레저에만 둔다 |
 
-- C-1 제출이 한 번 거절됐다. 브랜치가 흐름 전환 전에 갈라져 `.moai/project.yaml` 이 옛 내용이었다. `main` 의 파일을 그대로 가져와 다시 제출하기로 했다(note 55)
+- C-1 제출이 두 번 거절됐다. 브랜치가 흐름 전환 전에 갈라져 `.moai/project.yaml` 이 옛 내용이었다. `main` 의 파일을 그대로 가져와 다시 제출하기로 했다(note 55)
 - agent-1 창은 00:01 에 그 파일을 가져오는 `git checkout` 의 승인 창에서 멈춰 있었다. 남아 있으면 사용자가 승인한다
 
 ### 사용자 결정 (2026-12-14)
@@ -243,10 +244,8 @@ Server Action 은 `apps/web/lib/auth/admin-guard.ts` 의 `assertAdminServerActio
 
 ## 보고서 §2 남은 확인 항목
 
-- 로그아웃 출처 검사 없음(`apps/web/app/auth/signout/route.ts`) — `SameSite=Lax` 라 외부 사이트 공격은 막힘
+- 남은 보안 점검 항목은 C-16 에서 다룬다. 내용은 레저에만 둔다
 - 상담 게시판 `Board.consultation` — 값은 있으나 미구현
-- 무살균 innerHTML 2곳 — `packages/board/src/actions/comment-update.ts:90`+`CommentItem.tsx:108`,
-  `apps/web/lib/widgets/renderer.tsx:57` (현재 호출자 없음)
 - 회원 다중 그룹은 첫 그룹으로만 권한 판정(기존 규칙, 미변경)
 
 
@@ -288,7 +287,7 @@ Server Action 은 `apps/web/lib/auth/admin-guard.ts` 의 `assertAdminServerActio
 
 ## 후보 작업 (전부 선택적)
 
-- **보고서 §2 무살균 innerHTML 2곳** (기본 권장) — 위 절 참고
+- **남은 보안 점검 항목** — C-16
 - **레거시 2.1.41 기능 변경 대조** — 회원 인증 로그 통합(`member_auth_log`), 계정 찾기 보안 옵션,
   세션 ID 갱신 옵션, 문서·댓글 관리에서 차단, 존재하지 않는 페이지·분류 404 등. 목록만 있음
 - **글쓰기·댓글 기본 권한** — ts 는 회원만, 레거시는 비회원 허용. 의도 확인 필요
