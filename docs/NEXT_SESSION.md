@@ -1,34 +1,62 @@
 # 다음 세션 시작점 (paste-ready resume message)
 
 > 다른 컴퓨터에서 이어서 작업할 때 이 문서 내용을 그대로 붙여넣으세요.
-> 갱신: 2026-12-13 (NeXT-Flow 전환, 002 M7 랜딩, M4 는 두 번째 리뷰 뒤 마지막 2건 수정 중)
-> 이전 갱신: 2026-12-12 저녁 (002 M2·M3·M3후속 커밋)
+> 갱신: 2026-12-15 00:05 (002 M4 는 검증을 마치고 제출 직전, 랜딩 전 사용자 결정 1건 남음)
+> 이전 갱신: 2026-12-13 (NeXT-Flow 전환, 002 M7 랜딩)
 
 ## 붙여넣을 메시지
 
 ```text
 ✂──── 여기부터 복사 ────✂
 
-ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M4(카드 C-1) 마지막 리뷰·랜딩 → C-11 → C-2·C-3.
+ultrathink. rhymix-ts — 레거시 parity: SPEC-LEGACY-PARITY-002 M4(카드 C-1) 제출 확인·리뷰·랜딩 → C-11 → C-14.
 applied lessons: feedback-agent-test-claims-verify-by-rerun.md, feedback-review-word-instead-of-gamsa.md, feedback-public-repo-no-unfixed-vuln-details.md
 
 전제 검증:
 1) git fetch origin && git rev-list --count --left-right origin/main...main → 0 0
-2) moai card show C-1 → active 또는 review (사용자 결정과 완료 조건은 note 41)
-3) git -C .claude/worktrees/lgp-002-m4 status --short → 빈 출력 (남아 있으면 agent-1 의 미커밋 수정)
+2) moai card show C-1 → active 또는 review (결정은 note 41·55, 실행 결과는 note 54)
+3) git -C .claude/worktrees/lgp-002-m4 status --short → 빈 출력
 4) docker start rhymix-ts-db rhymix-db rhymix-app → 5444 접속 가능
 
-실행: leader-rhymix-ts 창에서 /moai leader → C-1 이 제출돼 있으면 agent-2 에 리뷰 배정(범위 86ca683 이후와 note 41 의 조건 A·B) → PASS 면 card land.
+실행: leader-rhymix-ts 창에서 /moai leader → C-1 note 55 의 랜딩 보류 조건을 사용자에게 먼저 묻는다 → 제출돼 있으면 agent-2 리뷰(범위 86ca683 이후, 조건은 note 41 의 A·B) → PASS 와 사용자 결정이 모두 있으면 랜딩.
 
-후속: C-1 랜딩 뒤 C-11(p0) 먼저, 이어서 C-2·C-3·C-7·C-8·C-12 를 ready 로 바꿔 배정. C-5 는 C-2·C-3 뒤.
+후속: C-1 랜딩 뒤 C-11(p0) 먼저, 이어서 C-14(랜딩 자동 검사), C-2·C-3·C-7·C-8·C-12. C-5 는 C-2·C-3 뒤.
 
 ✂──── 여기까지 복사 ────✂
 ```
 
-카드 레저와 C-1 의 수정 커밋은 이 PC 의 WSL 에만 있다. 원격의 `WT-point-engine`(59d252e)은 옛 상태다.
+카드 레저와 C-1 의 최신 커밋은 이 PC 의 WSL 에만 있다. 원격의 `WT-point-engine`(59d252e)은 옛 상태다.
 다른 PC 에서는 C-1 이 `main` 에 들어간 뒤 이어서 한다.
 
-## 이번 세션 결과 (2026-12-13)
+## 이번 세션 결과 (2026-12-14)
+
+리더 1 + 레인 3 구성 그대로. 이번 세션에 랜딩한 코드는 없다. `main` 은 `17b230d` 에 이 문서 커밋만 더해졌다.
+
+| 카드 | 상태 | 내용 |
+|---|---|---|
+| C-1 | 제출 직전 | head `084373d` 에서 DB 테스트 31건 통과(건너뜀 0), 관련 테스트 151파일 1,624건 통과, typecheck 16패키지·lint 19/19 오류 0. 실행은 agent-1, 다른 세션의 재실행은 아직 없다 |
+| C-14 | 새 카드 p1 | 랜딩 자동 검사에 typecheck 와 변경 범위 테스트 추가 |
+| C-15 | 이 문서 | 세션 인계 |
+
+- C-1 제출이 한 번 거절됐다. 브랜치가 흐름 전환 전에 갈라져 `.moai/project.yaml` 이 옛 내용이었다. `main` 의 파일을 그대로 가져와 다시 제출하기로 했다(note 55)
+- agent-1 창은 00:01 에 그 파일을 가져오는 `git checkout` 의 승인 창에서 멈춰 있었다. 남아 있으면 사용자가 승인한다
+
+### 사용자 결정 (2026-12-14)
+
+- 이 코드로 운영 중인 사이트는 없다. C-1 을 먼저 랜딩하고 C-11 을 바로 이어서 한다
+- 랜딩 검사에 typecheck 와 테스트를 둘 다 넣는다(C-14, C-1 랜딩 뒤)
+
+### 남은 사용자 결정
+
+- C-1 랜딩 방법 1건. 내용은 레저 note 55 에만 둔다. 답이 나오기 전에는 PASS 가 있어도 랜딩하지 않는다
+
+### 이번 세션 메모
+
+- 레저의 C-1 리뷰어는 지난 agent-2 세션 id 다. 제출 뒤 `moai card auditor-candidates C-1` 을 보고, 지금의 agent-2 세션이 아니면 `moai card assign` 으로 다시 지정한다
+- `moai card wait --as leader` 는 `--timeout` 이 필요하고 PASS 에만 깨어난다. 레인 노트는 `moai card wait --card C-1 --timeout 4h` 로 따로 본다
+- `moai worktree-remove-plan --integration-ref main <프로젝트>` 는 2분 넘게 걸리고, 확인한 항목은 모두 건너뛰기로 나왔다. 지운 것은 없다
+
+## 이전 세션 결과 (2026-12-13)
 
 리더 1 + 레인 3(agent-1·agent-2 sonnet, agent-glm glm-5.4)으로 진행. `main` = `2dd0d05`, 원격과 같음.
 
